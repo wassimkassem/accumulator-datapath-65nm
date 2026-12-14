@@ -1,0 +1,440 @@
+=== extraction
+devices: 2128 {'nch': 1134, 'pch': 994} caps: 6019
+7247
+model sections: section stat_mis_rfmos section stat_mis_rfmos_18 section stat_mis_rfmos_25 section stat_mis_rfmos_33 section stat_mis_rfmim section stat_mis_rfrtmom section stat_mis_mim section stat_mis_rtmom section stat_mis_disres section stat_mis_res section stat_mis_rfres_sa section stat_mis_rfres_rpo section s
+sram models: 0
+=== f4  T = 4 ns (250 MHz): PASS   average power 743.8 uW  (avg I 619.9 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1714.8
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    856.7
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    667.8
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    599.9
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    611.4
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    606.3
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    619.3
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    616.7
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    746.4
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    326.3 |    835.3
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.1 |    772.2
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |    691.5
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    504.5 |    755.1
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    513.2 |    827.3
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.9 |    825.7
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |    639.1
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |    721.4
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |    723.9
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    183.9 |    652.0
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    441.0 |    840.8
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.8 |    857.1
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    489.1 |   1022.5
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.8 |    893.8
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |    716.8
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.3 |    604.2
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.9 |    720.5
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |    751.7
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    499.2 |    910.2
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |    762.3
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    320.2 |    751.7
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |    810.0
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.3 |    928.5
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.9 |    914.9
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |    667.4
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |    517.5
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       1663.3
+   bus (memory read)        2181.4
+   bl (bus latch)           289.4
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.2
+   sum (adder)              456.0
+   mo (mux out, ACC2 D)     513.2
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 638 max 746  GET avg 790 max 928  PUT avg 796 max 894  STORE avg 743 max 915  ADD avg 873 max 1023  SUB avg 869 max 910  SHIFT avg 727 max 826  NOP avg 578 max 639
+ worst-case cycle power: 1022.5 uW in cycle 21 (ADD 5, acc 80)
+=== t20  T = 2 ns (500 MHz): PASS   average power 1166.4 uW  (avg I 972.0 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1923.9
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1033.2
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    960.7
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    842.3
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    861.6
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    851.7
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    885.8
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |    871.4
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1168.4
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    326.1 |   1424.2
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.1 |   1204.6
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   1050.2
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    504.4 |   1167.0
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    513.2 |   1347.3
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.9 |   1346.2
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |    955.8
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1102.6
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   1126.1
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.0 |    975.5
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    440.9 |   1369.5
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.7 |   1384.8
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    489.1 |   1820.1
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.6 |   1447.6
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   1121.2
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.3 |    911.8
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.8 |   1158.1
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |   1190.5
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    499.1 |   1497.3
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |   1207.7
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    320.1 |   1204.7
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |   1300.0
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.1 |   1536.9
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.7 |   1484.0
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   1009.4
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |    716.4
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       863.2
+   bus (memory read)        1181.4
+   bl (bus latch)           289.3
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.2
+   sum (adder)              456.0
+   mo (mux out, ACC2 D)     513.2
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 920 max 1168  GET avg 1274 max 1537  PUT avg 1252 max 1448  STORE avg 1158 max 1484  ADD avg 1452 max 1820  SUB avg 1422 max 1497  SHIFT avg 1150 max 1346  NOP avg 836 max 956
+ worst-case cycle power: 1820.1 uW in cycle 21 (ADD 5, acc 80)
+=== t15  T = 1.5 ns (667 MHz): PASS   average power 1452.1 uW  (avg I 1210.1 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2052.9
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1152.7
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1159.9
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1004.5
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1034.0
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1017.9
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1070.0
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1043.7
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1451.3
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    326.0 |   1847.1
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.1 |   1492.1
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   1291.1
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    504.3 |   1444.7
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    513.3 |   1693.1
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    278.0 |   1708.7
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1173.0
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1356.7
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   1395.8
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.0 |   1196.1
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    440.8 |   1729.4
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.6 |   1740.7
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    488.9 |   2354.8
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.4 |   1815.7
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   1391.2
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.2 |   1121.0
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.7 |   1449.0
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.6 |   1486.6
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    498.9 |   1896.9
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |   1506.6
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    320.0 |   1515.3
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |   1628.9
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.0 |   1943.5
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.6 |   1865.7
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   1287.9
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |    855.9
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       663.2
+   bus (memory read)        931.3
+   bl (bus latch)           289.2
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     513.3
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1112 max 1451  GET avg 1603 max 1944  PUT avg 1555 max 1816  STORE avg 1446 max 1866  ADD avg 1843 max 2355  SUB avg 1795 max 1897  SHIFT avg 1439 max 1709  NOP avg 1014 max 1173
+ worst-case cycle power: 2354.8 uW in cycle 21 (ADD 5, acc 80)
+=== t12  T = 1.2 ns (833 MHz): PASS   average power 1749.5 uW  (avg I 1457.9 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2174.8
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1286.5
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1359.5
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1174.6
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1203.8
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1200.3
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1251.9
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1233.1
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1730.7
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    326.0 |   2248.5
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.1 |   1779.2
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   1529.5
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    504.2 |   1787.0
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    513.3 |   2038.6
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    278.0 |   2066.5
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1389.8
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1608.5
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   1663.1
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.0 |   1564.3
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    440.7 |   2090.7
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.5 |   2166.5
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    488.9 |   2885.4
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.3 |   2184.1
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   1677.7
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.1 |   1329.2
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.6 |   1740.9
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |   1779.0
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    498.8 |   2296.7
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |   1843.0
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.9 |   1829.6
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |   1990.7
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.0 |   2350.8
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.5 |   2245.3
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   1539.9
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |    996.0
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       543.2
+   bus (memory read)        781.3
+   bl (bus latch)           289.2
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.2
+   mo (mux out, ACC2 D)     513.3
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1308 max 1731  GET avg 1967 max 2351  PUT avg 1857 max 2184  STORE avg 1731 max 2245  ADD avg 2254 max 2885  SUB avg 2168 max 2297  SHIFT avg 1725 max 2067  NOP avg 1193 max 1390
+ worst-case cycle power: 2885.4 uW in cycle 21 (ADD 5, acc 80)
+=== t10  T = 1 ns (1000 MHz): PASS   average power 2049.0 uW  (avg I 1707.5 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2289.3
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1416.8
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1570.5
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1351.4
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1378.0
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1396.0
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1439.8
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1430.4
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2014.1
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    325.9 |   2652.3
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.0 |   2062.8
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   1770.5
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    504.3 |   2119.9
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    512.9 |   2378.9
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    278.0 |   2428.9
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1607.1
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1856.4
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   1931.2
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.1 |   1907.4
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    440.6 |   2449.7
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.4 |   2615.5
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    488.9 |   3410.8
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.2 |   2546.8
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   1973.8
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.0 |   1537.9
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.5 |   2029.4
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |   2072.7
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    498.7 |   2701.9
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |   2204.0
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.9 |   2140.0
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |   2378.5
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    318.9 |   2754.1
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.4 |   2626.2
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   1784.5
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |   1136.4
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       463.2
+   bus (memory read)        681.2
+   bl (bus latch)           289.2
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     512.9
+   acc (ACC2 latch)         65.9 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1511 max 2014  GET avg 2335 max 2754  PUT avg 2155 max 2547  STORE avg 2017 max 2626  ADD avg 2660 max 3411  SUB avg 2540 max 2702  SHIFT avg 2013 max 2429  NOP avg 1372 max 1607
+ worst-case cycle power: 3410.8 uW in cycle 21 (ADD 5, acc 80)
+=== t09  T = 0.9 ns (1111 MHz): PASS   average power 2246.8 uW  (avg I 1872.3 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2359.8
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1502.7
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1714.7
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1472.9
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1496.0
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1535.6
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1567.9
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1567.3
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2202.0
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    325.8 |   2919.5
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.0 |   2246.6
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   1936.7
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    506.2 |   2322.9
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    516.1 |   2606.0
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.9 |   2670.4
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1752.9
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2014.3
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   2115.9
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.1 |   2094.3
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    440.6 |   2688.2
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.4 |   2903.2
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    489.7 |   3757.4
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.2 |   2782.2
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   2170.0
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    270.0 |   1677.9
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.4 |   2222.3
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |   2268.5
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    501.4 |   2969.6
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.4 |   2446.6
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.8 |   2348.1
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.5 |   2637.4
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    318.9 |   3024.0
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.3 |   2880.8
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   1946.8
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |   1230.9
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       423.2
+   bus (memory read)        631.2
+   bl (bus latch)           289.1
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     516.1
+   acc (ACC2 latch)         96.9 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1651 max 2202  GET avg 2574 max 3024  PUT avg 2348 max 2782  STORE avg 2210 max 2881  ADD avg 2923 max 3757  SUB avg 2788 max 2970  SHIFT avg 2206 max 2670  NOP avg 1492 max 1753
+ worst-case cycle power: 3757.4 uW in cycle 21 (ADD 5, acc 80)
+=== t08  T = 0.8 ns (1250 MHz): PASS   average power 2492.6 uW  (avg I 2077.2 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2440.1
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1610.9
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1890.0
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1621.0
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1647.4
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1695.6
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1731.9
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1730.0
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2427.5
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    325.8 |   3242.6
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    257.0 |   2445.3
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   2186.7
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    507.1 |   2576.4
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    515.9 |   2888.5
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.9 |   2974.9
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   1935.6
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2144.7
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   2408.0
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.2 |   2327.5
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    443.3 |   2981.3
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 0    | ok  |    322.3 |   3253.1
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    491.7 |   4179.8
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    255.1 |   3006.6
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   2481.2
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    269.9 |   1854.7
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.4 |   2463.9
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.5 |   2512.7
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    501.2 |   3305.1
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.4 |   2751.1
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.8 |   2606.9
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.4 |   2961.9
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    318.8 |   3360.1
+  32 STORE 1  --  |  00 / 00   |  35 / 35   |   - / 0    | ok  |    258.3 |   3200.5
+  33 STORE 3  --  |  00 / 00   |  A1 / A1   |   - / 0    | ok  |      0.0 |   2148.7
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |   1350.5
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       383.2
+   bus (memory read)        581.3
+   bl (bus latch)           289.1
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     515.9
+   acc (ACC2 latch)         146.3 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1820 max 2428  GET avg 2871 max 3360  PUT avg 2532 max 3007  STORE avg 2485 max 3201  ADD avg 3246 max 4180  SUB avg 3097 max 3305  SHIFT avg 2447 max 2975  NOP avg 1643 max 1936
+ worst-case cycle power: 4179.8 uW in cycle 21 (ADD 5, acc 80)
+=== t07  T = 0.7 ns (1429 MHz): FAIL   average power 2809.3 uW  (avg I 2341.1 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2525.7
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1749.9
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2116.7
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1812.8
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1846.7
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1900.6
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1945.7
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1938.0
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2669.4
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    325.8 |   3526.8
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    256.8 |   2812.3
+  11 STORE 0  --  |  35 / 35   |  35 / 35   |   - / 0    | ok  |      0.0 |   2569.4
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 0    | ok  |    506.9 |   2902.8
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    516.0 |   3212.2
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.8 |   3404.5
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2171.7
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2224.6
+  17 STORE 0  --  |  18 / 18   |  18 / 18   |   - / 0    | ok  |      0.0 |   2869.6
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.4 |   2632.2
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    443.1 |   3355.6
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 1    | ok  |    322.2 |   3692.5
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    491.6 |   4530.5
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    254.9 |   3412.5
+  23 STORE 0  --  |  80 / 80   |  80 / 80   |   - / 1    | ok  |      0.0 |   2935.8
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    269.9 |   2123.7
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.3 |   2737.6
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.4 |   2843.9
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    501.1 |   3756.9
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.4 |   3146.6
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.6 |   2869.0
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.4 |   3447.8
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    318.7 |   3723.4
+  32 STORE 1  --  |  00 / 00   |  35 / --   |   - / 0    | FAIL|    258.2 |   3679.5
+  33 STORE 3  --  |  00 / 00   |  A1 / --   |   - / 0    | FAIL|      0.0 |   2364.1
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |   1547.3
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       343.3
+   bus (memory read)        531.3
+   bl (bus latch)           289.0
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.2
+   mo (mux out, ACC2 D)     516.0
+   acc (ACC2 latch)         196.4 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 2033 max 2669  GET avg 3222 max 3723  PUT avg 2816 max 3412  STORE avg 2884 max 3680  ADD avg 3596 max 4531  SUB avg 3485 max 3757  SHIFT avg 2791 max 3404  NOP avg 1859 max 2172
+ worst-case cycle power: 4530.5 uW in cycle 21 (ADD 5, acc 80)
+=== t06  T = 0.6 ns (1667 MHz): FAIL   average power 3235.7 uW  (avg I 2696.4 uA)
+ cyc op    f data | acc exp/got | bus exp/got | ovf exp/got | chk | mux-out settle after phi1 (ps) | P (uW)
+   0 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2589.1
+   1 NOP   0  --  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   1928.8
+   2 LOAD  1  35  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2421.5
+   3 LOAD  2  0F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2074.1
+   4 LOAD  3  A1  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2109.2
+   5 LOAD  4  FF  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2185.4
+   6 LOAD  5  01  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2222.6
+   7 LOAD  6  7F  |  -- / FF   |  -- / --   |   - / 0    | ok  |      0.0 |   2226.6
+   8 LOAD  7  00  |  -- / FF   |  -- / --   |   - / 1    | ok  |      0.0 |   2803.6
+   9 GET   1  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    330.2 |   4091.8
+  10 PUT   0  --  |  35 / 35   |  -- / --   |   - / 0    | ok  |    256.7 |   3356.9
+  11 STORE 0  --  |  35 / 35   |  35 / --   |   - / 1    | FAIL|      0.0 |   3020.1
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 1    | FAIL|    507.2 |   3346.9
+  13 SUB   3  --  |  A3 / A3   |  -- / --   |   1 / 1    | ok  |    515.1 |   3700.8
+  14 SHIFT 3  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |    277.6 |   3974.8
+  15 NOP   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2485.7
+  16 PUT   0  --  |  18 / 18   |  -- / --   |   - / 0    | ok  |      0.0 |   2456.5
+  17 STORE 0  --  |  18 / 18   |  18 / --   |   - / 1    | FAIL|      0.0 |   3360.0
+  18 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    184.9 |   3049.9
+  19 ADD   5  --  |  00 / 00   |  -- / --   |   0 / 0    | ok  |    443.5 |   3857.1
+  20 GET   6  --  |  7F / 7F   |  -- / --   |   - / 1    | ok  |    322.6 |   4253.3
+  21 ADD   5  --  |  80 / 80   |  -- / --   |   1 / 1    | ok  |    494.0 |   4972.7
+  22 PUT   0  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    254.7 |   4208.5
+  23 STORE 0  --  |  80 / 80   |  80 / --   |   - / 1    | FAIL|      0.0 |   3436.8
+  24 SHIFT 1  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    269.6 |   2397.9
+  25 GET   5  --  |  01 / 01   |  -- / --   |   - / 0    | ok  |    318.5 |   3181.1
+  26 SHIFT 7  --  |  80 / 80   |  -- / --   |   - / 1    | ok  |    249.2 |   3189.1
+  27 SUB   5  --  |  7F / 7F   |  -- / --   |   1 / 1    | ok  |    501.8 |   4440.1
+  28 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |    180.3 |   3674.9
+  29 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    321.0 |   3218.0
+  30 GET   4  --  |  FF / FF   |  -- / --   |   - / 0    | ok  |     96.3 |   4086.7
+  31 GET   7  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |    319.8 |   4203.7
+  32 STORE 1  --  |  00 / 00   |  35 / --   |   - / 0    | FAIL|    257.9 |   4329.8
+  33 STORE 3  --  |  00 / 00   |  A1 / --   |   - / 0    | FAIL|      0.0 |   2679.6
+  34 NOP   0  --  |  00 / 00   |  -- / --   |   - / 0    | ok  |      0.0 |   1789.9
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       303.1
+   bus (memory read)        481.8
+   bl (bus latch)           291.8
+   acc1 (ACC1 latch)        89.2
+   sh (shifter)             204.1
+   sum (adder)              455.3
+   mo (mux out, ACC2 D)     515.1
+   acc (ACC2 latch)         245.3 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 2292 max 2804  GET avg 3720 max 4253  PUT avg 3341 max 4209  STORE avg 3365 max 4330  ADD avg 4059 max 4973  SUB avg 4070 max 4440  SHIFT avg 3187 max 3975  NOP avg 2138 max 2486
+ worst-case cycle power: 4972.7 uW in cycle 21 (ADD 5, acc 80)
+fastest passing run: t08
+spectre completes with 0 errors, 0 warnings, and 12 notices.
+spectre completes with 0 errors, 0 warnings, and 12 notices.

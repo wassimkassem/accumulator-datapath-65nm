@@ -1,0 +1,473 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- IEEE-style formatting ----------
+\captionsetup{font=footnotesize,labelsep=period,justification=justified,singlelinecheck=true}
+\captionsetup[table]{labelformat=simple,labelsep=newline,textfont=sc,justification=centering}
+\captionsetup[subfigure]{font=footnotesize,labelformat=parens,labelsep=space}
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalfont\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+
+% ---------- values still to come from layout / Calibre ----------
+\newcommand{\TBD}{\textcolor{red}{\textbf{??}}}
+\newcommand{\figslot}[3]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \fbox{\parbox[c][#3][c]{0.92\linewidth}{\centering\footnotesize\color{red}
+    Figure slot: \texttt{\detokenize{#1}}}}}}
+\newcommand{\sig}[1]{\textit{#1}}
+\newcommand{\Sb}{\overline{S}}
+
+\begin{document}
+
+% ---------- title ----------
+\twocolumn[{%
+\begin{center}
+{\LARGE An 8-Bit Logarithmic Left Shifter\\[2pt] in 65\,nm CMOS}\\[10pt]
+{\large Wassim Kassem \quad and \quad Songhang Li}\\[2pt]
+{\small Digital VLSI Circuits, Design Project Part II, November 25, 2026}
+\end{center}
+\vspace{4pt}
+}]
+
+\noindent\textbf{\textit{Abstract.}} \textbf{This report presents an 8-bit logical left shifter for the project datapath in the TSMC 65\,nm technology. The shifter supports shifts of 0 to 7 bits under an encoded 3-bit shift amount and is built as a logarithmic shifter with three levels of 2:1 multiplexers that shift by 1, 2 and 4 bits, with zeros filled in at the low end. A single 12-transistor static multiplexer cell, made of two tristate inverters, an output inverter and a local select inverter, is instantiated 24 times. The cell is sized so that every stage on the data path carries a stage effort of 2. The design is verified in Spectre for all eight shift amounts on four data patterns, and all 256 output bits match the expected values. With a 5\,fF load on each output, the worst-case delay is 80.1\,ps, from a shift-amount change to a falling output. The cell is laid out once on the 9.79\,$\mu$m bit pitch and 10.895\,$\mu$m height of the Part I adder and tiled into a $78.3 \times 32.7\,\mu$m bit-stack with all routing over the cells. Both the cell and the shifter are clean in DRC against the full TSMC deck, apart from chip-level rules, and are reported CORRECT by LVS.}
+
+\vspace{3pt}
+\noindent\textbf{\textit{Index Terms.}} \textbf{Barrel shifter, logarithmic shifter, multiplexer, tristate inverter, bit-slice layout, logical effort.}
+
+% =================================================================
+\section{Introduction}
+
+The shifter is the second datapath block of the design project. It takes an 8-bit operand $in\langle 7{:}0\rangle$ and a shift amount $sa\langle 2{:}0\rangle$ and produces
+\begin{equation}
+out\langle i\rangle =
+\begin{cases}
+in\langle i - s\rangle, & i \ge s\\
+0, & i < s
+\end{cases}
+\qquad s = 4\,sa_2 + 2\,sa_1 + sa_0 ,
+\label{eq:shift}
+\end{equation}
+which is a logical left shift by $s \in \{0,\dots,7\}$. The assignment asks for sized schematics, a bit-stack layout built from a tiling diagram and stick diagrams, the delay from Spectre, and functional verification. Because every block of the datapath sits in the same bit columns, the shifter must use the bit pitch of the Part I adder.
+
+% =================================================================
+\section{Architecture}
+
+A shift by any $s$ from 0 to 7 is the composition of three conditional shifts by 1, 2 and 4, one for each bit of $sa$. The logarithmic shifter implements each conditional shift as a row of eight 2:1 multiplexers (Fig.~\ref{fig:arch}). In row $k$ ($k = 0, 1, 2$), the multiplexer of bit $i$ passes its own bit when $sa_k = 0$ and the bit $2^k$ positions lower when $sa_k = 1$:
+\begin{equation}
+L_{k+1}\langle i\rangle = \overline{sa_k}\,L_k\langle i\rangle + sa_k\,L_k\langle i-2^k\rangle ,
+\end{equation}
+with $L_0 = in$, $L_3 = out$, and $L_k\langle j\rangle = 0$ for $j < 0$. The zero fill is implemented by tying the shifted input of the lowest $2^k$ multiplexers in row $k$ to ground.
+
+A logarithmic shifter was chosen over a barrel (crossbar) shifter. An 8-bit barrel shifter needs eight decoded shift lines and an $8 \times 8$ array of transmission gates, so each output sees an 8-input wired multiplexer. The logarithmic shifter uses the encoded $sa\langle 2{:}0\rangle$ directly, needs only three select lines, and has a fixed depth of three restoring stages. Its cost is the diagonal wiring between rows, which spans up to four bit pitches in the last row.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=0.86cm,y=0.9cm,
+  mux/.style={draw,fill=white,minimum width=0.5cm,minimum height=0.42cm,inner sep=0pt},
+  every node/.style={font=\scriptsize}]
+\foreach \i in {0,...,7}{
+  \pgfmathsetmacro{\x}{7-\i}
+  \node at (\x,0.05) {$in_{\i}$};
+  \node at (\x-0.1,-5.15) {$out_{\i}$};
+}
+\foreach \k/\ys/\y/\s in {1/-0.18/-1.2/0, 2/-1.41/-2.7/1, 4/-2.91/-4.2/2}{
+  \draw[gray] (-0.45,\y) -- (7.35,\y);
+  \node[anchor=east] at (-0.45,\y) {$sa_{\s}$};
+  \node[anchor=west,gray] at (7.35,\y) {$\times 2^{\s}$};
+  \foreach \i in {0,...,7}{
+    \pgfmathsetmacro{\x}{7-\i}
+    \draw (\x-0.1,\ys) -- (\x-0.1,\y+0.21);
+    \ifnum\i<\k
+      \draw (\x+0.13,\y+0.21) -- (\x+0.13,\y+0.4) node[above,inner sep=0.5pt,font=\tiny] {0};
+    \else
+      \pgfmathsetmacro{\xs}{7-\i+\k}
+      \draw[blue!70!black] (\xs-0.1,\ys) -- (\x+0.13,\y+0.21);
+    \fi
+    \node[mux] at (\x,\y) {};
+  }
+}
+\foreach \i in {0,...,7}{
+  \pgfmathsetmacro{\x}{7-\i}
+  \draw (\x-0.1,-4.41) -- (\x-0.1,-4.95);
+}
+\end{tikzpicture}
+\caption{Logarithmic shifter. Each box is the same 2:1 multiplexer. Black inputs are $D_0$ (unshifted, selected when $sa_k = 0$), blue inputs are $D_1$ (shifted by $2^k$, selected when $sa_k = 1$), and the inputs marked 0 implement the zero fill. Each row shares one select line.}
+\label{fig:arch}
+\end{figure}
+
+% =================================================================
+\section{Circuit Design}
+
+\subsection{Multiplexer Cell}
+The cell (Fig.~\ref{fig:mux}, Table~\ref{tab:mux}) computes $Y = S\,D_1 + \Sb\,D_0$. Two tristate inverters drive a shared internal node $X$: the $D_1$ inverter (M2, M4, M9, M10) is enabled when $S = 1$, and the $D_0$ inverter (M3, M5, M7, M8) is enabled when $S = 0$, so $X = \overline{D_S}$. An output inverter (M1, M11) restores $Y = \overline{X}$, which makes the cell non-inverting, so all three rows use the same cell with no polarity bookkeeping. A local inverter (M0, M6) generates $\Sb$ from $S$, so each row needs only one select line instead of a complementary pair.
+
+The tristate form was chosen over a transmission-gate multiplexer. Three transmission-gate levels in series would form an unbuffered RC chain through six series devices, and the input driver would have to charge the whole chain. In the tristate cell every level is a restoring gate, so the delay grows linearly with the number of levels and each input sees only gate capacitance.
+
+\begin{figure}[!t]
+\centering
+\figslot{figs/mux2_sch.png}{\linewidth}{50mm}
+\caption{Schematic of the 2:1 multiplexer cell \texttt{mux2}. In this capture, net3 is $\Sb$ and net6 is the internal node $X$; both carry these names in the final cell.}
+\label{fig:mux}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Multiplexer Cell Devices ($L = 60$\,nm)}
+\label{tab:mux}
+\centering
+\footnotesize
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Devices & Function (gate inputs) & Type & $W$ ($\mu$m) \\
+\midrule
+M0 / M6 & Select inverter ($S \rightarrow \Sb$) & p / n & 0.6 / 0.3 \\
+M2, M4 & $D_1$ pull-up stack ($D_1$, $\Sb$) & p & 1.2 \\
+M10, M9 & $D_1$ pull-down stack ($D_1$, $S$) & n & 0.6 \\
+M3, M5 & $D_0$ pull-up stack ($D_0$, $S$) & p & 1.2 \\
+M8, M7 & $D_0$ pull-down stack ($D_0$, $\Sb$) & n & 0.6 \\
+M1 / M11 & Output inverter ($X \rightarrow Y$) & p / n & 1.2 / 0.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sizing}
+The reference is a unit inverter with $W_n = 0.3\,\mu$m and $W_p = 0.6\,\mu$m. Each tristate stack places two devices in series, so both are drawn at twice the unit width ($0.6\,\mu$m n, $1.2\,\mu$m p), which gives the stack the drive of a unit inverter. Each tristate input then presents $1.8\,\mu$m of gate width against $0.9\,\mu$m for the unit inverter, a logical effort of $g = 2$~\cite{le}. The output inverter is twice the unit size, with an input of $1.8\,\mu$m.
+
+On the data path, the tristate inverter drives only the output inverter, so $h = 1.8/1.8 = 1$ and its stage effort is $f = gh = 2$. The output inverter drives at most two tristate data inputs in the next row ($D_0$ of bit $i$ and $D_1$ of bit $i + 2^k$), so $h = 3.6/1.8 = 2$ and again $f = 2$. The two stages of every cell therefore carry equal effort, which is the minimum-delay condition for a path of fixed length~\cite{le}. On the select path, the local inverter drives the gates of M4 and M7 ($1.8\,\mu$m) from a $0.9\,\mu$m input, so $h = 2$ and $f = 2$ as well. In the last row each output drives a 5\,fF load, which represents the input of the next datapath block. Assuming about 1\,fF of gate capacitance per $\mu$m of width, this is $h \approx 2.8$.
+
+These sizes fix the loads the shifter presents to the rest of the datapath. Each data input $in\langle i\rangle$ drives at most two tristate inputs, $3.6\,\mu$m of gate width, which is about 3.6\,fF. Each select line drives eight cells. A cell's $S$ input connects to the select inverter ($0.9\,\mu$m), M5 ($1.2\,\mu$m) and M9 ($0.6\,\mu$m), so a select line carries $8 \times 2.7 = 21.6\,\mu$m, about 22\,fF. The select lines therefore need a buffered driver in the control logic. The complete shifter has $24 \times 12 = 288$ transistors.
+
+\subsection{Shifter Top Level}
+The top level (Fig.~\ref{fig:top}, Table~\ref{tab:top}) uses three iterated instances of the cell, \texttt{ST1<7:0>}, \texttt{ST2<7:0>} and \texttt{ST3<7:0>}, one per row. Bus expressions make the connections: the $D_1$ bus of row 1 is \texttt{in<6:0>,GND}, which shifts the operand by one position and fills bit 0 with ground, and the select input of all eight cells in a row is \texttt{<*8>sa<k>}. The schematic check passes with no errors or warnings.
+
+\begin{table}[!t]
+\caption{Shifter Row Connections}
+\label{tab:top}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Row & $S$ & $D_0$ & $D_1$ & $Y$ \\
+\midrule
+\texttt{ST1<7:0>} & $sa_0$ & \texttt{in<7:0>} & \texttt{in<6:0>,GND} & \texttt{L1<7:0>} \\
+\texttt{ST2<7:0>} & $sa_1$ & \texttt{L1<7:0>} & \texttt{L1<5:0>,<*2>GND} & \texttt{L2<7:0>} \\
+\texttt{ST3<7:0>} & $sa_2$ & \texttt{L2<7:0>} & \texttt{L2<3:0>,<*4>GND} & \texttt{out<7:0>} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\figslot{figs/shifter8_sch.png}{0.62\linewidth}{60mm}
+\caption{Top-level schematic \texttt{shifter8}: three rows of eight \texttt{mux2} cells as iterated instances, with the shift and zero fill in the $D_1$ bus expressions.}
+\label{fig:top}
+\end{figure}
+
+% =================================================================
+\section{Layout}
+
+\subsection{Floorplan and Bit Pitch}
+The Part I adder places its bit-slices on a 9.79\,$\mu$m pitch with a cell height of 10.895\,$\mu$m and its VDD rail at the top of the cell, values measured from its streamed GDS. The multiplexer cell is drawn to exactly this footprint, $9.79 \times 10.895\,\mu$m, with the same rail orientation, so a shifter bit column has the same width as an adder bit column. The 24 cells tile as three rows of eight, one row per shift level (Fig.~\ref{fig:tiling}). Row 1 (\texttt{ST1}) and row 3 (\texttt{ST3}) are placed as drawn, and row 2 (\texttt{ST2}) is mirrored about the x-axis, so rows 1 and 2 share a GND rail and rows 2 and 3 share a VDD rail with merged n-wells. The block is therefore exactly three cell heights tall, and no routing channels are added between rows: all inter-cell wiring runs over the cells on metal 2 and metal 3, which the cell leaves almost unused.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1.5cm,y=1.0cm,every node/.style={font=\scriptsize}]
+\foreach \r/\nm/\o/\s in {2/ST1/R0/0, 1/ST2/MX/1, 0/ST3/R0/2}{
+  \foreach \j in {0,...,7}{
+    \draw[fill=gray!8] (\j,\r) rectangle (\j+1,\r+1);
+    \node at (\j+0.5,\r+0.62) {\texttt{\nm<\j>}};
+    \node[gray] at (\j+0.5,\r+0.36) {\o};
+  }
+  \draw[violet!80!black,line width=0.9pt] (0,\r+0.15) -- (8,\r+0.15);
+  \node[anchor=west,violet!80!black] at (8.05,\r+0.15) {$sa_{\s}$ (M2)};
+}
+\foreach \y/\lab/\c in {3/VDD/red!70!black, 2/GND/blue!70!black, 1/VDD/red!70!black, 0/GND/blue!70!black}{
+  \draw[\c,line width=1.6pt] (0,\y) -- (8,\y);
+  \node[anchor=east,\c] at (-0.05,\y) {\lab};
+}
+\foreach \j in {0,...,7}{
+  \draw[-{Stealth[length=3pt]}] (\j+0.7,3.45) -- (\j+0.7,3.05);
+  \node at (\j+0.7,3.6) {$in_{\j}$};
+  \draw[-{Stealth[length=3pt]}] (\j+0.87,-0.05) -- (\j+0.87,-0.45);
+  \node at (\j+0.87,-0.6) {$out_{\j}$};
+}
+\draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}] (0,3.95) -- (1,3.95) node[midway,above] {9.79\,$\mu$m};
+\draw[{Stealth[length=3pt]}-{Stealth[length=3pt]}] (-0.55,0) -- (-0.55,1) node[midway,left] {10.895\,$\mu$m};
+\node[anchor=west,align=left,text width=2.6cm] at (8.05,2.68) {shift by 1: M2 links between neighbours at pin height};
+\node[anchor=west,align=left,text width=2.6cm] at (8.05,1.68) {shift by 2: M3 drops to 2 M2 tracks over row 2};
+\node[anchor=west,align=left,text width=2.6cm] at (8.05,0.68) {shift by 4: M3 drops to 4 M2 tracks over row 3};
+\end{tikzpicture}
+\caption{Tiling diagram (not to scale). Bit 0 is on the left. R0 and MX give the orientation of each row; row 2 is mirrored so that adjacent rows share a rail. Each row's select line runs through its eight cells on metal 2. The block measures $78.32 \times 32.685\,\mu$m between rails.}
+\label{fig:tiling}
+\end{figure*}
+
+\subsection{Stick Diagram and Cell Layout}
+The stick diagram (Fig.~\ref{fig:stick}) places the six pFETs in one row inside the n-well and the six nFETs in a row below, with the two devices of each column sharing one vertical gate line. Left to right, the columns carry $S$ (select inverter), $D_1$, the two select gates of the tristate stacks, $D_0$, and $X$ (output inverter). Because the $D_1$ stack is enabled by $\Sb$ on its pFET and $S$ on its nFET while the $D_0$ stack uses the opposite pairing, columns 3 and 4 carry $S$ on the bottom and $\Sb$ on the top in one and the reverse in the other. A single poly jog crosses $S$ from the column-3 nFET to the column-4 pFET, and the two $\Sb$ gates are short stubs contacted to metal 1. Metal 1 makes the series connections, the $X$ node, the output $Y$ and the rail straps. Metal 2 carries the select line $S$ across the full cell width, so that it abuts in the next cell, and a short $\Sb$ link from the select inverter to the column-4 nFET gate.
+
+The drawn cell (Fig.~\ref{fig:muxlayout}) follows the stick diagram directly. Each device is a TSMC \texttt{pch}/\texttt{nch} parameterized cell, the devices are placed on a 1.4\,$\mu$m column pitch, and the cell uses only poly, metal 1 and metal 2. Body taps run under both rails: an N+ tap with 23 contacts ties the n-well to VDD, and a P+ tap ties the substrate to GND. The pins $S$, $D_0$ and $D_1$ sit on their gate contacts and $Y$ on the output wire, so the next row can drop onto them from above with a single via.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=0.66cm,y=0.62cm,every node/.style={font=\tiny}]
+\fill[yellow!15] (0,6.9) rectangle (9.79,10.895);
+\node[anchor=north east,olive] at (9.79,10.5) {n-well};
+\fill[blue!45] (0,10.595) rectangle (9.79,10.895); \node[white] at (4.9,10.745) {\textbf{VDD}};
+\fill[blue!45] (0,0) rectangle (9.79,0.3);       \node[white] at (4.9,0.15) {\textbf{GND}};
+\foreach \x/\w/\nm in {0.9/0.6/M0, 2.3/1.2/M2, 3.7/1.2/M4, 5.1/1.2/M5, 6.5/1.2/M3, 7.9/1.2/M1}{
+  \fill[green!55!black!60] (\x-0.18,7.4) rectangle (\x+0.24,7.4+\w);
+  \node at (\x-0.32,9.05) {\nm};}
+\foreach \x/\w/\nm in {0.9/0.3/M6, 2.3/0.6/M10, 3.7/0.6/M9, 5.1/0.6/M7, 6.5/0.6/M8, 7.9/0.6/M11}{
+  \fill[green!55!black!60] (\x-0.18,1.0) rectangle (\x+0.24,1.0+\w);
+  \node at (\x-0.32,0.6) {\nm};}
+\begin{scope}[red!80!black,line width=1.2pt]
+\draw (0.93,0.86) -- (0.93,8.14);
+\draw (2.33,0.86) -- (2.33,8.74);
+\draw (6.53,0.86) -- (6.53,8.74);
+\draw (7.93,0.86) -- (7.93,8.74);
+\draw (3.73,0.86) -- (3.73,4.63) -- (5.13,4.63) -- (5.13,8.74);
+\draw (3.73,6.5) -- (3.73,8.74);
+\draw (5.13,0.86) -- (5.13,2.33);
+\end{scope}
+\begin{scope}[blue!70,line width=1.1pt,opacity=0.85]
+\foreach \x in {1.06,2.2,6.66,7.8}{\draw (\x,7.9) -- (\x,10.6); \draw (\x,0.3) -- (\x,1.15);}
+\draw (2.46,8.0) -- (3.6,8.0); \draw (3.86,8.0) -- (5.0,8.0); \draw (5.26,8.0) -- (6.4,8.0);
+\draw (2.46,1.3) -- (3.6,1.3); \draw (3.86,1.3) -- (5.0,1.3); \draw (5.26,1.3) -- (6.4,1.3);
+\draw (4.43,1.3) -- (4.43,8.0); \draw (4.43,5.4) -- (7.93,5.4);
+\draw (0.8,1.15) -- (0.4,1.15) -- (0.4,7.7) -- (0.8,7.7); \draw (0.4,6.6) -- (3.73,6.6);
+\draw (8.06,8.0) -- (8.5,8.0) -- (8.5,1.3) -- (8.06,1.3);
+\end{scope}
+\begin{scope}[violet,line width=1.1pt,opacity=0.7]
+\draw (0,2.8) -- (9.79,2.8); \draw (0.4,2.2) -- (5.13,2.2);
+\end{scope}
+\foreach \p in {(0.93,2.8),(3.73,2.8),(3.73,6.6),(5.13,2.2),(2.33,4.0),(6.53,4.0),(7.93,5.4)}{\node[draw,fill=white,inner sep=0pt,minimum size=4pt,cross out] at \p {};}
+\foreach \p in {(0.4,2.2),(5.13,2.2),(0.93,2.8),(3.73,2.8)}{\fill[violet] \p circle (1.6pt);}
+\node[anchor=east] at (0,2.8) {$S$};
+\node[anchor=south] at (1.9,6.6) {$\Sb$};
+\node[anchor=north] at (2.9,2.2) {$\Sb$ (M2)};
+\node[anchor=west] at (2.4,4.0) {$D_1$};
+\node[anchor=west] at (6.6,4.0) {$D_0$};
+\node[anchor=south] at (6.0,5.4) {$X$};
+\node[anchor=west] at (8.55,4.6) {$Y$};
+\end{tikzpicture}
+\caption{Stick diagram of the multiplexer cell, drawn to scale. Green: diffusion. Red: poly. Blue: metal 1. Purple: metal 2. Crosses mark poly contacts and dots mark M1--M2 vias.}
+\label{fig:stick}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\figslot{figs/mux2_layout.png}{0.9\linewidth}{70mm}
+\caption{Layout of the multiplexer cell, rendered from the streamed GDS ($9.79 \times 10.895\,\mu$m). Yellow: n-well. Green: diffusion. Red: poly. Blue: metal 1. Purple: metal 2. Outlines: P+ (magenta) and N+ (teal) implants.}
+\label{fig:muxlayout}
+\end{figure}
+
+\subsection{Shifter Layout}
+The top level (Fig.~\ref{fig:toplayout}) adds only routing to the 24 placed cells. In row 1 each operand bit $in\langle j\rangle$ joins the $D_0$ pin of cell $j$ to the $D_1$ pin of cell $j+1$ with a metal-2 link at pin height. Each row-1 output $L_1\langle j\rangle$ drops on metal 3 from the $Y$ pin to a metal-2 track over row 2, which reaches the $D_0$ pin of cell $j$ and the $D_1$ pin of cell $j+2$. Neighbouring nets overlap in x, so they alternate between two tracks. The row-2 outputs do the same with a 4-bit span, which needs four tracks over row 3. Metal 2 runs only horizontally and metal 3 only vertically, so no two nets cross on the same layer. The seven zero-fill inputs ($D_1$ of \texttt{ST1<0>}, \texttt{ST2<1:0>} and \texttt{ST3<3:0>}) are tied with a short metal-1 strap to the GND terminal of the adjacent nFET. The two GND rails and the two VDD rails are joined by vertical metal-1 straps at the left and right ends of the block.
+
+The block measures $79.52 \times 32.96\,\mu$m including the end straps and implant overhang, an area of 2{,}621\,$\mu$m$^2$. Between rails it is $78.32 \times 32.685\,\mu$m, which is 24 cells of 106.7\,$\mu$m$^2$ with no area added for routing.
+
+\begin{figure*}[!t]
+\centering
+\figslot{figs/shifter8_layout.png}{\textwidth}{60mm}
+\caption{Layout of the 8-bit shifter, rendered from the streamed GDS. Rows from top: \texttt{ST1} (shift by 1), \texttt{ST2} (shift by 2, mirrored), \texttt{ST3} (shift by 4). Orange: metal 3. Purple: metal 2 select lines and shift tracks.}
+\label{fig:toplayout}
+\end{figure*}
+
+\subsection{Physical Verification}
+DRC uses the full TSMC 65\,nm Calibre DRC deck for the 1P9M\_6X1Z1U stack (1{,}737 rule checks). Table~\ref{tab:drc} lists every rule check with a nonzero count for both the cell and the shifter. No width, spacing, enclosure, extension or area rule is violated. The remaining results are rules that apply only to a full chip, plus the floating-gate check PO.R.8, which flags gates whose net has no diffusion connection. In this block those nets are exactly the primary inputs $in\langle 7{:}0\rangle$ and $sa\langle 2{:}0\rangle$, which are driven once the shifter is connected into the datapath. Four rule classes were found and fixed during layout: M1 minimum area on the isolated gate-contact pads, poly edges shorter than the minimum width at the contact landings, implant enclosure of the poly between the device rows, and a 0.086\,$\mu$m metal-1 neck where the zero-fill strap met the $D_1$ pad.
+
+Fig.~\ref{fig:drc} shows the filtered DRC summaries: once the chip-level rule classes of Table~\ref{tab:drc} are excluded, PO.R.8 is the only check left with results in either cell.
+
+LVS with Calibre reports both the cell and the shifter as CORRECT (Fig.~\ref{fig:lvs}). For the shifter, 85 nets and 21 ports match. The 85 nets are the two internal nets ($\Sb$ and $X$) of each of the 24 cells, $L_1\langle 7{:}0\rangle$, $L_2\langle 7{:}0\rangle$, $in\langle 7{:}0\rangle$, $out\langle 7{:}0\rangle$, $sa\langle 2{:}0\rangle$, VDD and GND.
+
+\begin{table}[!t]
+\caption{DRC Results (TSMC 65\,nm Calibre Deck)}
+\label{tab:drc}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.2cm}p{6.0cm}@{}}
+\toprule
+Rule checks & Disposition \\
+\midrule
+Width, space, enclosure, extension, area & 0 results \\
+\texttt{*.DN.*} & Density over the full chip; met with fill at chip level \\
+\texttt{DOD, DPO, DM*.R.1} & Dummy-fill requirements; chip level \\
+\texttt{CSR.R.1.*} & Corner stress relief at the chip seal ring; also reported inside the PDK device cells \\
+\texttt{ESD.WARN.1} & Informational warning \\
+\texttt{PO.R.8} & Floating gates on $in$ and $sa$, which are primary inputs of the block \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\figslot{figs/drc_mux2.png}{\linewidth}{12mm}
+\caption{Multiplexer cell \texttt{mux2}.}
+\end{subfigure}\\[3pt]
+\begin{subfigure}{\linewidth}\centering
+\figslot{figs/drc_shifter8.png}{\linewidth}{12mm}
+\caption{Shifter \texttt{shifter8}.}
+\end{subfigure}
+\caption{DRC summaries after removing the chip-level rule classes (\texttt{CSR}, dummy fill, density, \texttt{ESD.WARN}). Only the floating-gate check on the primary inputs remains.}
+\label{fig:drc}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\begin{subfigure}{\linewidth}\centering
+\figslot{figs/lvs_mux2.png}{0.92\linewidth}{30mm}
+\caption{Multiplexer cell \texttt{mux2}.}
+\end{subfigure}\\[3pt]
+\begin{subfigure}{\linewidth}\centering
+\figslot{figs/lvs_shifter8.png}{0.92\linewidth}{30mm}
+\caption{Shifter \texttt{shifter8}.}
+\end{subfigure}
+\caption{Calibre LVS comparison results.}
+\label{fig:lvs}
+\end{figure}
+
+\subsection{Datapath Integration}
+The bit pitch, cell height and rail orientation match the Part I adder. The adder places its most significant bit on the left, while the shifter places bit 0 on the left. The shifter is therefore instantiated mirrored about the y-axis (MY) in the datapath. Mirroring changes no connectivity, so it needs no change to the cell or the routing.
+
+
+% =================================================================
+\section{Simulation and Verification}
+
+\subsection{Testbench}
+All simulations use Spectre in APS mode with the TSMC 65\,nm typical models at 27\,$^\circ$C, $V_{DD} = 1.2$\,V, and conservative transient accuracy. Spectre FX was not licensed on the lab machines, so the functional runs also use Spectre, which is more accurate than the FX FastSPICE engine at the cost of run time. The testbench (Fig.~\ref{fig:tb}) drives the shifter with five pulse sources with 20\,ps edges and loads each output with 5\,fF (the iterated capacitor \texttt{C0<7:0>}).
+
+The three select sources form a binary counter: $sa_0$, $sa_1$ and $sa_2$ have periods of 2, 4 and 8\,ns, so $s$ steps through 0 to 7 once every 8\,ns. Two data sources $D_A$ and $D_B$ drive the operand as $in\langle 7{:}1\rangle = D_A$ and $in\langle 0\rangle = D_B$, with periods of 16 and 32\,ns, which produces the four operands \texttt{FF}, \texttt{01}, \texttt{FE} and \texttt{00} in consecutive 8\,ns phases. Over the 32\,ns run this applies all eight shift amounts to each operand, 32 output words in total (Table~\ref{tab:vec}).
+
+The operands are chosen to cover the shifter without exhaustive testing. \texttt{FF} and \texttt{00} drive every non-grounded multiplexer input to both 1 and 0 under every shift amount. \texttt{FF} also exposes the zero fill, which is the only source of 0 bits in that phase. \texttt{01} moves a single 1 through every output position, so a wrong row connection shows up as a 1 in the wrong bit. \texttt{FE} checks that bit 0 stays 0 and that a shift by 7 removes every 1.
+
+\begin{figure}[!t]
+\centering
+\figslot{figs/tb_sch.png}{0.82\linewidth}{55mm}
+\caption{Testbench \texttt{tb\_shifter8}. V1 to V3 drive $sa\langle 2{:}0\rangle$, V4 and V5 drive $D_A$ and $D_B$, and \texttt{C0<7:0>} loads each output with 5\,fF.}
+\label{fig:tb}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Applied Operands and Expected Outputs (Hex)}
+\label{tab:vec}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}c|cccccccc@{}}
+\toprule
+$s$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+\midrule
+\texttt{FF} (0 to 8\,ns) & FF & FE & FC & F8 & F0 & E0 & C0 & 80 \\
+\texttt{01} (8 to 16\,ns) & 01 & 02 & 04 & 08 & 10 & 20 & 40 & 80 \\
+\texttt{FE} (16 to 24\,ns) & FE & FC & F8 & F0 & E0 & C0 & 80 & 00 \\
+\texttt{00} (24 to 32\,ns) & 00 & 00 & 00 & 00 & 00 & 00 & 00 & 00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Functional Results}
+Fig.~\ref{fig:wave} shows the transient response. Every output bit was checked against Table~\ref{tab:vec} in each 1\,ns interval. For example, $out\langle 5\rangle$ is high from 0 to 6\,ns (\texttt{FF} shifted by 0 to 5), from 13 to 14\,ns (\texttt{01} shifted by 5) and from 16 to 21\,ns (\texttt{FE} shifted by 0 to 4), and low elsewhere. All 256 output bits match.
+
+Short glitches appear at 4, 12 and 20\,ns, where the count goes from 3 to 4 and all three select lines switch at once, and at 8, 16 and 24\,ns, where the count wraps from 7 to 0 and the operand changes at the same instant. These are static hazards. A change of $sa_2$ reaches the output through one cell, while a change of $sa_0$ passes through three, so for a short time the output reflects a mix of the old and new shift amounts. Each output settles to its correct value well within the 1\,ns interval. Since the shifter output is consumed by later datapath logic and ultimately sampled by a register, these glitches cost some switching energy but do not affect the result.
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}{\textwidth}
+\centering
+\figslot{figs/wave_sel.png}{0.9\textwidth}{70mm}
+\caption{Select lines $sa\langle 2{:}0\rangle$, operands $D_A$ and $D_B$, and $out\langle 7{:}3\rangle$.}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\textwidth}
+\centering
+\figslot{figs/wave_out.png}{0.9\textwidth}{70mm}
+\caption{Operands $D_A$ and $D_B$ and all outputs $out\langle 7{:}0\rangle$.}
+\end{subfigure}
+\caption{Spectre transient response over the 32 test vectors (one per ns). All outputs match Table~\ref{tab:vec}.}
+\label{fig:wave}
+\end{figure*}
+
+\subsection{Delay}
+Delays are measured between 50\% crossings (0.6\,V) with ADE output expressions of the form \texttt{cross(clip(VT(out), t1, t2), 0.6, 1, edge)} minus the same for the input, each windowed around one event (Table~\ref{tab:delay}, Fig.~\ref{fig:delayshot}).
+
+The longest path starts at $sa_0$. A select change in row 1 propagates through the select logic of a row-1 cell and then through the data paths of rows 2 and 3. The event at 9\,ns isolates it: only $sa_0$ rises (shift 0 to 1) while the operand \texttt{01} is held, so $out\langle 1\rangle$ rises and $out\langle 0\rangle$ falls. The events at 8 and 16\,ns change the operand while the count wraps from 7 to 0, so they measure the data path with all select lines switching.
+
+\begin{table}[!t]
+\caption{Measured Delay (Spectre, 50\% to 50\%, 5\,fF Load)}
+\label{tab:delay}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllc@{}}
+\toprule
+Name & Event & Output & Delay (ps) \\
+\midrule
+$t_{sel,r}$ & $sa_0\uparrow$ at 9\,ns, \texttt{01}: $s$ 0$\rightarrow$1 & $out\langle 1\rangle\uparrow$ & 67.3 \\
+$t_{sel,f}$ & $sa_0\uparrow$ at 9\,ns, \texttt{01}: $s$ 0$\rightarrow$1 & $out\langle 0\rangle\downarrow$ & \textbf{80.1} \\
+$t_{dat,r}$ & $D_A\uparrow$ at 16\,ns, $s$ 7$\rightarrow$0 & $out\langle 1\rangle\uparrow$ & 54.2 \\
+$t_{dat,f}$ & $D_A\downarrow$ at 8\,ns, $s$ 7$\rightarrow$0 & $out\langle 7\rangle\downarrow$ & 71.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!b]
+\centering
+\figslot{figs/delay_table.png}{0.8\textwidth}{15mm}
+\caption{ADE Explorer output expressions and measured delays.}
+\label{fig:delayshot}
+\end{figure*}
+
+The worst case is $t_{sel,f} = 80.1$\,ps, and the asymmetry between the two select delays follows from the cell structure. For $out\langle 1\rangle$ to rise, node $X$ of cell \texttt{ST1<1>} must fall through M9 and M10, and M9 is gated by $S$ directly. For $out\langle 0\rangle$ to fall, node $X$ of \texttt{ST1<0>} must rise through M2 and M4, and M4 is gated by $\Sb$, so $X$ cannot rise until the edge has passed through the local select inverter, which turns M4 on and M7 off. The 12.8\,ps difference is comparable to one inverter delay at a fanout of 2. The data-path delays of 54.2 and 71.0\,ps are shorter because the operand enters the tristate inverters directly. These include the effect of the simultaneous select change.
+
+% =================================================================
+\section{Discussion}
+
+\textit{Speed.} The critical path is the $\Sb$ branch of the row-1 select logic. Two changes would shorten it. Routing true and complementary select lines across each row would remove the local inverter from the path and save about 13\,ps on the falling edge, at the cost of a second horizontal track per row and twice the select-driver load. Alternatively, upsizing the local inverter would speed up $\Sb$ at the cost of a larger load on each select line, which is already 22\,fF.
+
+\textit{Loading.} The shifter presents at most 3.6\,fF per data input, which a minimum-size gate of the preceding block can drive, but about 22\,fF per select line, so $sa\langle 2{:}0\rangle$ must be buffered where it enters the datapath.
+
+\textit{Wiring.} The delays in Table~\ref{tab:delay} are from the schematic. The longest routed nets are the shift-by-4 tracks, about 35\,$\mu$m of metal 2 plus the metal-3 drops, so a post-layout extraction would add wire capacitance to the row-2 outputs and raise the data-path delay somewhat.
+
+\textit{Glitches.} Hazards at count transitions are inherent to a logarithmic shifter, because each select bit reaches the output through a different number of cells. If the shift amount is held in a register, the select bits change once per cycle and the hazards settle long before the next clock edge.
+
+% =================================================================
+\section{Conclusion}
+
+An 8-bit logarithmic left shifter was designed in 65\,nm CMOS from a single 12-transistor static multiplexer cell, used 24 times. The cell is sized for equal stage effort on its data path, and the shifter presents 3.6\,fF per data input and 22\,fF per select line. Spectre simulation of 32 vectors confirms correct shifting and zero fill for every shift amount, and the worst-case delay is 80.1\,ps into a 5\,fF load, set by the local select inverter on the falling edge. The layout matches the 9.79\,$\mu$m bit pitch and 10.895\,$\mu$m cell height of the Part I adder, occupies 2{,}621\,$\mu$m$^2$ with no area spent on routing channels, and passes DRC and LVS.
+
+\begin{thebibliography}{9}
+\bibitem{weste} N. H. E. Weste and D. M. Harris, \textit{CMOS VLSI Design: A Circuits and Systems Perspective}, 4th ed. Boston, MA, USA: Addison-Wesley, 2011.
+\bibitem{le} I. Sutherland, B. Sproull, and D. Harris, \textit{Logical Effort: Designing Fast CMOS Circuits}. San Francisco, CA, USA: Morgan Kaufmann, 1999.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,22 @@
+.SUBCKT latch D Q CLK CLKB VDD GND
+MN1 D CLK X GND nch l=60n w=400n
+MP1 D CLKB X VDD pch l=60n w=600n
+MN2 X CLKB FB GND nch l=60n w=200n
+MP2 X CLK FB VDD pch l=60n w=300n
+MNF FB QB GND GND nch l=60n w=200n
+MPF FB QB VDD VDD pch l=60n w=300n
+MN3 QB X GND GND nch l=60n w=400n
+MP3 QB X VDD VDD pch l=60n w=800n
+MN4 Q QB GND GND nch l=60n w=600n
+MP4 Q QB VDD VDD pch l=60n w=1.2u
+.ENDS
+.SUBCKT latch8 D<7> D<6> D<5> D<4> D<3> D<2> D<1> D<0> Q<7> Q<6> Q<5> Q<4> Q<3> Q<2> Q<1> Q<0> CLK CLKB VDD GND
+XB7 D<7> Q<7> CLK CLKB VDD GND latch
+XB6 D<6> Q<6> CLK CLKB VDD GND latch
+XB5 D<5> Q<5> CLK CLKB VDD GND latch
+XB4 D<4> Q<4> CLK CLKB VDD GND latch
+XB3 D<3> Q<3> CLK CLKB VDD GND latch
+XB2 D<2> Q<2> CLK CLKB VDD GND latch
+XB1 D<1> Q<1> CLK CLKB VDD GND latch
+XB0 D<0> Q<0> CLK CLKB VDD GND latch
+.ENDS

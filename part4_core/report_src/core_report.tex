@@ -1,0 +1,460 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
+\usepackage[americanvoltages]{circuitikz}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- IEEE-style formatting ----------
+\captionsetup{font=footnotesize,labelsep=period,justification=justified,singlelinecheck=true}
+\captionsetup[table]{labelformat=simple,labelsep=newline,textfont=sc,justification=centering}
+\captionsetup[subfigure]{font=footnotesize,labelformat=parens,labelsep=space,justification=centering}
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalfont\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt}
+\renewcommand{\topfraction}{0.92}\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{3}\setcounter{totalnumber}{5}
+
+\newcommand{\fig}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\texttt{\detokenize{#1}}}}}
+\newcommand{\figh}[2]{\IfFileExists{#1}{\includegraphics[height=#2]{#1}}{\fbox{\texttt{\detokenize{#1}}}}}
+\newcommand{\pa}{\phi_1}
+\newcommand{\pb}{\phi_2}
+\newcommand{\sig}[1]{\texttt{#1}}
+\newcommand{\um}{\,$\mu$m}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\LARGE An 8-Bit Accumulator Datapath Core in 65\,nm CMOS:\\[2pt] Adder, Shifter, SRAM and PLA Control, from Cells to Verified Layout}\\[10pt]
+{\large Wassim Kassem \quad and \quad Songhang Li}\\[2pt]
+{\small Digital VLSI Circuits, Final Design Project, December 14, 2026}
+\end{center}
+\vspace{4pt}
+}]
+
+\noindent\textbf{\textit{Abstract.}} \textbf{This report presents the complete 8-bit accumulator datapath core of the course design project in the TSMC 65\,nm technology. The core combines the three blocks designed in the earlier parts, an 8-bit adder/subtractor, an 8-bit logarithmic left shifter and a 64-bit SRAM, with the circuits added in this part: gated-feedback pass-gate latches, a 3:1 pass-transistor multiplexer, a tristate bus driver, a pseudo-NMOS PLA instruction decoder minimized with Espresso, a $\pa$ control latch and clock buffers. The core executes eight instructions under a two-phase non-overlapping clock. The full layout (2{,}128 transistors, $128.8 \times 187.4$\um) passes Calibre DRC with no real violations and LVS. On the netlist extracted from the layout with all wiring capacitance (6{,}019 parasitic capacitors, 0.89\,pF), a 35-instruction program covering every opcode matches a behavioural model in every cycle at clock periods from 4\,ns down to 0.8\,ns (1.25\,GHz). The critical path is 513\,ps, from the $\pa$ edge through the memory read, bus latch, subtractor and multiplexer. Average power on the program is 0.74\,mW at 250\,MHz and 2.49\,mW at 1.25\,GHz, of which 0.29\,mW is static current in the PLA.}
+
+\vspace{4pt}
+\noindent\textbf{\textit{Index Terms.}} Datapath, accumulator, two-phase clocking, PLA, pseudo-NMOS, pass-gate latch, SRAM, parasitic extraction, 65\,nm CMOS.
+
+\section{Introduction}
+The design project builds an 8-bit accumulator machine in four parts. Part I (Problem Set 6) produced the adder/subtractor, Part II (Problem Set 7) the logarithmic shifter, and Part III (Problem Set 8) the memory. This final part (Problem Set 9) adds the storage, steering and control circuits, assembles the core, and verifies it from the extracted layout.
+
+The core interface is two clock phases $\pa$ and $\pb$, a 6-bit instruction \sig{instr<0:5>}, a bidirectional 8-bit bus \sig{bus<7:0>}, and two status outputs \sig{loadbus} and \sig{storebus} that tell the outside world when to drive or sample the bus. An \sig{overflow} output of the adder is also brought out. Bits \sig{instr<0:2>} are the opcode, with \sig{instr<0>} the most significant bit. Bits \sig{instr<3:5>} are a memory address or, for SHIFT, the shift amount. Table~\ref{tab:isa} lists the eight instructions.
+
+\begin{table}[b]
+\centering
+\caption{Instruction Set and Decoded Control Word}\label{tab:isa}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}cllccccc@{}}
+\toprule
+Op & Name & Action & \rotatebox{90}{\sig{mem\_read}} & \rotatebox{90}{\sig{mem\_write}} & \rotatebox{90}{\sig{drv\_enable}} & Mux & Other \\
+\midrule
+000 & NOP   & none                         & 0 & 0 & 0 & C & \\
+001 & LOAD  & Mem[$i$] $\leftarrow$ bus    & 0 & 1 & 0 & C & \sig{loadbus} \\
+010 & STORE & bus $\leftarrow$ Mem[$i$]    & 1 & 0 & 0 & C & \sig{storebus} \\
+011 & GET   & Acc $\leftarrow$ Mem[$i$]    & 1 & 0 & 0 & B & \\
+100 & PUT   & Mem[$i$] $\leftarrow$ Acc    & 0 & 1 & 1 & C & \\
+101 & ADD   & Acc $\leftarrow$ Acc + Mem[$i$] & 1 & 0 & 0 & A & \\
+110 & SUB   & Acc $\leftarrow$ Acc $-$ Mem[$i$] & 1 & 0 & 0 & A & \sig{subtract} \\
+111 & SHIFT & Acc $\leftarrow$ Acc $\ll i$ & 0 & 0 & 0 & C & \sig{sa} = $i$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}{\scriptsize Mux inputs: A adder, B memory data, C shifter. With \sig{sa} = 0 the shifter passes Acc unchanged, so selecting C holds the accumulator.}
+\end{table}
+
+The work was organized so that every step is scripted and repeatable. The new cells and the top level were produced by a layout generator written in Python that emits both the geometry and the LVS netlist, the checks were run in batch with Calibre, and the simulations with Spectre. Section~\ref{sec:arch} describes the architecture and timing, Section~\ref{sec:blocks} summarizes the three earlier blocks, Section~\ref{sec:ckt} the new circuits, Section~\ref{sec:lay} the layout, Section~\ref{sec:ver} the physical verification and extraction, and Section~\ref{sec:sim} the simulation results.
+
+\section{Architecture and Timing}\label{sec:arch}
+\subsection{Datapath}
+Fig.~\ref{fig:arch} shows the core. The accumulator is a master/slave pair of latches, ACC2 clocked by $\pb$ and ACC1 clocked by $\pa$. The output of ACC2 is the architectural accumulator value \sig{acc}. It feeds ACC1 and the tristate bus driver. ACC1 feeds the shifter, and the shifter output \sig{sh} is both the A operand of the adder and the C input of the 3:1 multiplexer. A third latch, the bus latch on $\pa$, captures the bus and provides the B operand of the adder and the B input of the multiplexer. The multiplexer output \sig{mo} is the data input of ACC2, which closes the loop. This uses three 8-bit latches, one on $\pb$ and two on $\pa$, as the assignment specifies.
+
+The shifter sits inside the accumulator loop rather than beside the adder. With a shift amount of zero it is transparent, so NOP, LOAD, STORE and PUT hold the accumulator by selecting the shifter input of the multiplexer with \sig{sa} = 0, and no separate hold path or fourth multiplexer input is needed. The PLA forces \sig{sa} to zero for every opcode except SHIFT.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>={Stealth[length=1.7mm]},
+  blk/.style={draw,minimum height=5.6mm,minimum width=26mm,inner sep=1pt,fill=white},lat/.style={blk,fill=black!8},
+  ctl/.style={draw,dashed,inner sep=1pt,minimum height=5.6mm,minimum width=17mm,fill=white},lb/.style={font=\scriptsize,inner sep=1pt}]
+% bus
+\draw[line width=1.2pt] (0.2,6.6)--(7.75,6.6); \draw[<->] (7.75,6.6)--(8.3,6.6); \node[lb,anchor=south east] at (8.3,6.68) {\sig{bus<7:0>}};
+\node[blk,minimum width=20mm] (mem) at (1.3,7.4) {SRAM 8$\times$8}; \draw[<->] (1.3,6.6)--(mem.south);
+\node[lat,minimum width=20mm] (bl) at (3.6,5.85) {bus latch $\pa$}; \draw[->] (3.6,6.6)--(bl.north);
+\node[blk] (add) at (3.0,4.7) {adder / subtractor}; \node[blk] (mux) at (3.0,3.4) {3:1 multiplexer};
+\node[lat] (a2) at (3.0,2.5) {ACC2 $\pb$}; \node[lat] (a1) at (3.0,1.6) {ACC1 $\pa$}; \node[blk] (sh) at (3.0,0.7) {log shifter};
+% bl
+\draw[->] (bl.south)--(3.6,4.98); \fill (3.6,5.25) circle(1.1pt); \draw[->] (3.6,5.25)--(4.55,5.25)--(4.55,3.98)--(3.9,3.98)--(3.9,3.68); \node[lb,anchor=west] at (4.6,5.25) {\sig{bl}}; \node[lb,anchor=south west] at (3.62,4.98) {B};
+% sum
+\draw[->] (3.0,4.42)--(3.0,3.68); \node[lb,anchor=west] at (3.03,4.15) {\sig{sum}};
+% loop
+\draw[->] (mux.south)--(a2.north); \node[lb,anchor=west] at (3.03,2.95) {\sig{mo}}; \draw[->] (a2.south)--(a1.north); \draw[->] (a1.south)--(sh.north);
+% sh
+\draw[->] (sh.west)--(0.85,0.7)--(0.85,5.25)--(2.3,5.25)--(2.3,4.98); \node[lb,anchor=east] at (0.8,2.6) {\sig{sh}}; \node[lb,anchor=south east] at (2.28,4.98) {A};
+\fill (0.85,3.98) circle(1.1pt); \draw[->] (0.85,3.98)--(2.1,3.98)--(2.1,3.68);
+% acc to tristate
+\fill (3.0,2.05) circle(1.1pt); \draw[->] (3.0,2.05)--(5.6,2.05)--(5.6,4.42); \node[lb,anchor=south] at (4.9,2.07) {\sig{acc}};
+\node[blk,minimum width=15mm] (td) at (5.6,4.7) {tristate}; \draw[->] (td.north)--(5.6,6.6);
+% control
+\node[ctl] (pla) at (7.15,0.7) {PLA}; \node[ctl,fill=black!8] (cl) at (7.15,1.6) {ctl latch $\pa$};
+\draw[->] (pla.north)--(cl.south); \draw[->] (7.15,-0.05)--(pla.south); \node[lb,anchor=east] at (7.08,0.12) {\sig{instr<0:5>}};
+\draw[->,dashed] (cl.west)--(5.9,1.6)--(5.9,0.7)--(sh.east); \node[lb,anchor=south] at (5.1,0.72) {\sig{sa<2:0>}};
+\draw[->,dashed] (7.15,1.88)--(7.15,3.4)--(mux.east); \node[lb,anchor=south] at (6.4,3.42) {\sig{S0..S2}};
+\fill (7.15,3.4) circle(0.9pt); \draw[->,dashed] (7.15,3.4)--(7.15,4.0)--(4.85,4.0)--(4.85,4.7)--(add.east); \node[lb,anchor=south] at (6.4,4.02) {\sig{subtract}};
+\draw[->,dashed] (pla.east)--(8.25,0.7)--(8.25,4.7)--(td.east); \draw[->,dashed] (8.25,4.7)--(8.25,6.2); \fill (8.25,4.7) circle(0.9pt);
+\draw[->,dashed] (8.25,6.2)--(8.25,7.4)--(mem.east);
+\node[lb,anchor=south,rotate=90,fill=white,inner sep=0.5pt] at (8.02,2.75) {\sig{drv\_enable}, \sig{mem\_read}, \sig{mem\_write}};
+\end{tikzpicture}
+\caption{Architecture of the core. Shaded blocks are latches. Dashed lines are control. The three direct PLA outputs act in $\pa$ and are not latched. The multiplexer selects, \sig{subtract} and the shift amount pass through the $\pa$ control latch.}\label{fig:arch}
+\end{figure}
+
+\subsection{Two-Phase Timing}
+Every instruction takes one cycle. The instruction is applied before $\pa$ rises and held until $\pa$ falls.
+
+During $\pa$ the memory is accessed, since it precharges in $\pb$ and reads or writes in $\pa$ (Part III). For a read the memory drives the bus and the bus latch is transparent. For PUT the tristate driver puts \sig{acc} on the bus and the memory writes it. For LOAD the outside world drives the bus. ACC1 is also transparent in $\pa$, so the shifter, adder and multiplexer start to evaluate as soon as their inputs arrive. The control latch is transparent in $\pa$ as well and holds the multiplexer select, \sig{subtract} and the shift amount when $\pa$ falls.
+
+During $\pb$ the bus latch, ACC1 and the control latch are opaque, so the adder operands and the control word are stable while the result settles. ACC2 is transparent and captures the multiplexer output, and the memory precharges. Because the next instruction is decoded while $\pb$ is high, the PLA has half a cycle to settle and its delay is not on the critical path.
+
+The two latches of the accumulator are never transparent together, so the loop cannot race. The constraint on the cycle is that the multiplexer output settles before $\pb$ falls, and that the memory read reaches the bus latch (and the outside world, for STORE) before $\pa$ falls.
+
+\section{Blocks from Parts I to III}\label{sec:blocks}
+The three blocks are used in the core exactly as verified in their own parts, without layout changes. All three and all new cells share the 9.79\um\ bit pitch and the 10.895\um\ row height of the Part II cell style, except the memory, whose pitch is set by the SRAM cell.
+
+\subsection{Adder/Subtractor (Part I)}
+The adder (\sig{ps6\_adder\_sub\_8bit}, Fig.~\ref{fig:blocks}(a)) is a ripple-carry adder of eight identical 1-bit cells. Each cell is a 28-transistor static CMOS mirror adder: an inverting carry stage with wide devices on the carry path (1.2\um\ nMOS, 2.4\um\ pMOS), a sum stage built from the inverted carry with 0.3\um\ devices, and output inverters for the sum and carry. A 12-transistor XOR gate on each B input, controlled by \sig{SUB}, inverts B for subtraction, and \sig{SUB} is also the carry-in of bit 0, so the block computes A $+$ B or A $-$ B in two's complement. An XOR of the carries into and out of bit 7 gives \sig{OVERFLOW}. The block has 332 transistors (40 per bit plus the overflow gate) in $81.7 \times 10.9$\um. Its Spectre characterization in Part I gave a worst delay of 267\,ps (B0 to S7, subtraction) and 259\,ps for addition.
+
+\subsection{Logarithmic Shifter (Part II)}
+The shifter (\sig{shifter8}, Fig.~\ref{fig:blocks}(b)) is a three-stage logarithmic left shifter, shifting by 4, 2 and 1 under \sig{sa<2:0>}, built from a single 12-transistor static 2:1 multiplexer cell used 24 times (288 transistors, $79.5 \times 33.0$\um). Zeros are shifted in. The worst schematic delay measured in Part II was 80\,ps, on a select input.
+
+\subsection{Memory (Part III)}
+The memory (\sig{ps8\_mem}, Fig.~\ref{fig:blocks}(c)) stores eight 8-bit words in the TSMC 6T cell, organized as 4 rows of 16 columns with a 2-to-4 row decoder and a 2:1 column multiplexer per bit. The bitlines precharge in $\pb$. In $\pa$ the wordline rises and a skewed inverter senses the selected bitline and drives the bus through a tristate stage, or the write driver pulls one bitline low. The block is $30.8 \times 30.4$\um. Part III measured 120\,ps from $\pa$ to the bus on a read at the typical corner.
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.40\textwidth}\centering\fig{figs/ps6_adder_1bit_sch.png}{\linewidth}\\[2pt]\fig{figs/ps6_adder_sub_8bit_layout.png}{\linewidth}\caption{Adder/subtractor: 1-bit mirror adder schematic and 8-bit layout.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.25\textwidth}\centering\fig{figs/mux2_sch.png}{\linewidth}\\[2pt]\fig{figs/shifter8_layout.png}{\linewidth}\caption{Shifter: multiplexer cell schematic and 8-bit layout.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.31\textwidth}\centering\fig{figs/sch_mem.png}{\linewidth}\\[2pt]\figh{figs/lay_mem.png}{0.62\linewidth}\caption{Memory: top-level schematic and layout.}\end{subfigure}
+\caption{The three blocks from the earlier parts, as Virtuoso schematics and layouts. They are instantiated unchanged in the core.}\label{fig:blocks}
+\end{figure*}
+
+\section{Circuits Added in This Part}\label{sec:ckt}
+Fig.~\ref{fig:sch} gives the schematics of the new cells with their device widths. All devices have the minimum length of 60\,nm unless noted. Each cell was simulated at the schematic level with Spectre before layout (typical corner, 1.2\,V, 27\,$^\circ$C). Table~\ref{tab:cells} lists the results.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[b]{\linewidth}\centering\includegraphics[width=0.92\linewidth]{figs/sch_latch.pdf}\caption{Gated-feedback complementary pass-gate latch.}\end{subfigure}\\[3pt]
+\begin{subfigure}[b]{\linewidth}\centering\includegraphics[width=0.92\linewidth]{figs/sch_mux3.pdf}\caption{3:1 multiplexer bit with three nMOS pass devices.}\end{subfigure}\\[3pt]
+\begin{subfigure}[b]{\linewidth}\centering\includegraphics[width=0.92\linewidth]{figs/sch_tdrv.pdf}\caption{Tristate bus driver bit.}\end{subfigure}\\[3pt]
+\begin{subfigure}[b]{\linewidth}\centering\includegraphics[width=0.92\linewidth]{figs/sch_ckbuf.pdf}\caption{Clock and enable buffer.}\end{subfigure}
+\caption{Schematics of the new cells. Widths in $\mu$m.}\label{fig:sch}
+\end{figure}
+
+\subsection{Latch}
+The latch (Fig.~\ref{fig:sch}(a)) has a complementary transmission gate at the input, two inverters to the output, and a feedback inverter that is gated by a second transmission gate of the opposite phase. When the clock is high the input gate conducts and the feedback gate is off, so the input never fights the feedback and the input gate can be small. When the clock is low the feedback gate closes the loop and the state is static. A full transmission gate passes both levels without a threshold drop. The output is buffered so that the storage node is isolated from the wiring. The cell has 10 transistors. The same 8-bit row \sig{latch8} is used four times: ACC1, ACC2, the bus latch and the control latch.
+
+\subsection{3:1 Multiplexer}
+The multiplexer bit (Fig.~\ref{fig:sch}(b)) uses the 3-nFET cell of the assignment: three nMOS pass devices onto a common node \sig{Z}, with decoded one-hot selects. An nMOS device passes a high level only up to $V_{DD}-V_T$, so a weak pMOS keeper ($W/L$ = 0.15/0.12\um) driven by the first inverter restores \sig{Z} to the rail. Simulation shows \sig{Z} at 1.200\,V in the high state, so the first inverter draws no static current. The first inverter is skewed toward a low threshold (pMOS 0.4, nMOS 0.6\um) to switch early on the slow rising edge of \sig{Z}, and the keeper is weak enough that a pass device pulls \sig{Z} low against it. The second inverter restores polarity and drives ACC2.
+
+\subsection{Tristate Bus Driver}
+The driver (Fig.~\ref{fig:sch}(c)) is the NAND/NOR type. A NAND of the data and \sig{EN} drives the output pMOS (2.4\um) and a NOR of the data and $\overline{\text{\sig{EN}}}$ drives the output nMOS (1.2\um). When disabled both output devices are off. Compared with a stacked tristate inverter, the output stage has single devices, so they are half the width for the same drive and load the bus with less diffusion. The bus carries 7 to 12\,fF of wire per bit in the final layout plus the memory and latch loads.
+
+\subsection{Instruction Decoder PLA}
+The decoder is a static pseudo-NMOS NOR-NOR PLA (Fig.~\ref{fig:pla}). The truth table of Table~\ref{tab:isa} was written with don't-cares and minimized with Espresso. Three choices keep it small. First, outputs that no opcode constrains are left as don't-cares, for example \sig{subtract} outside ADD and SUB. Second, the hold function of four opcodes is one shared multiplexer select. Third, the shift bypass is folded into the PLA: the outputs \sig{sa2}, \sig{sa1}, \sig{sa0} are the address bits \sig{instr<3:5>} only when the opcode is 111, which costs three product terms and removes a row of AND gates from the datapath. Espresso returns 11 product terms for the 6 inputs and 13 outputs, and the layout generator builds the planes from the same term list, so the layout matches the minimized cover by construction. The AND and OR planes hold 60 nMOS devices of 0.4\um.
+
+Each product line and each output line has a grounded-gate pMOS load. A pseudo-NMOS gate is ratioed, so the load sets the low level, the rise time and the static current together. Table~\ref{tab:load} gives the sweep used to choose it. The longest load keeps the low level at 16\,mV and cuts the static current by a factor of four relative to the first candidate. Its 170\,ps settling time is acceptable because the PLA has the whole of $\pb$ to settle (Section~\ref{sec:arch}). The layout uses $W/L$ = 0.15/0.45\um, the same ratio with the minimum drawable width.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figs/sch_pla.pdf}
+\caption{The PLA personality from the Espresso result: 11 product terms, 13 outputs. A product line is a NOR of the literals that must be false, so it is high only for its cube. An output is the OR of its product terms.}\label{fig:pla}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{PLA Load Sizing (Schematic, Typical Corner, First 8-Term Version of the PLA)}\label{tab:load}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Load $W/L$ ($\mu$m) & Static current ($\mu$A) & Settle (ps) & $V_{OL}$ (mV) \\
+\midrule
+0.24 / 0.12 & 720 to 980 & 71 & 67 \\
+0.15 / 0.15 & 427 to 586 & 94 & 39 \\
+0.12 / 0.24 & 265 to 364 & 128 & 24 \\
+0.12 / 0.36 (chosen ratio) & 181 to 248 & 170 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Schematic-Level Results of the New Cells}\label{tab:cells}
+\footnotesize
+\begin{tabular}{@{}llc@{}}
+\toprule
+Cell & Measurement & Value \\
+\midrule
+Latch (5\,fF load) & D to Q, transparent & 24.5\,ps \\
+ & clock to Q, fall / rise & 23.4 / 27.1\,ps \\
+ & holds 0 and 1 with clock low & yes \\
+Mux (5\,fF load) & data to Y, rise / fall & 23.2 / 32.9\,ps \\
+ & select to Y & 37.3\,ps \\
+ & level of \sig{Z} when high & 1.200\,V \\
+Tristate (50\,fF bus) & data to bus, rise / fall & 41.5 / 41.3\,ps \\
+ & enable to bus & 41.7\,ps \\
+ & disabled & floats \\
+PLA & all 8 opcodes decode & pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Control Latch and Clock Buffers}
+The three PLA outputs that the memory and the bus driver use during $\pa$ (\sig{mem\_read}, \sig{mem\_write}, \sig{drv\_enable}) are used directly. The seven signals that steer the shifter, adder and multiplexer pass through a $\pa$ latch, one more instance of the \sig{latch8} row, so that they stay fixed through $\pb$ while the result is captured, even though the next instruction is already at the PLA inputs. The eighth latch of the row is a spare.
+
+Each clock phase drives three or one latch rows plus the memory, and each latch needs both polarities. One buffer cell (Fig.~\ref{fig:sch}(d)), two inverters with 4.8\um\ pMOS and 2.4\um\ nMOS, generates the complement and then the true clock. It is used three times, for $\pa$, for $\pb$ and to produce the complementary enables of the bus driver from \sig{drv\_enable}. In the extracted layout the $\pa$ net carries 64\,fF of wire in addition to 24 latch clock inputs, and the buffered clock arrives 60\,ps after the pin.
+
+\section{Layout}\label{sec:lay}
+\subsection{Method}
+The cells of this part and the core assembly were generated by scripts instead of being drawn. A Python generator describes each cell on the Part II frame (ground rail at the bottom, n-well and supply rail at the top, nMOS row and pMOS row, control lines on full-width M2 tracks) and writes both the layout and the LVS netlist from one description, so the two cannot disagree. Each cell was checked alone with Calibre DRC and LVS before use, then each 8-bit row.
+
+The top level was assembled as a GDS with the same approach. The script reads the verified GDS of every block, finds each pin by its label and traces the connected metal, places the blocks, and routes with a built-in checker that tests every wire and via it adds against all existing metal of the blocks for spacing. A second script then checks connectivity over metal 1 to 4 of the whole core: every net must be one connected piece and no two nets may touch. Calibre was run only after both checks passed, and the first Calibre LVS run on the assembled core was correct.
+
+\subsection{Floorplan and Routing}
+Fig.~\ref{fig:lay} shows the core. The datapath is a stack of rows on the common bit pitch with bit 7 on the left. From bottom to top: PLA, clock and enable buffers, control latch, shifter, ACC1, ACC2, tristate driver, bus latch, multiplexer, adder. The order follows the signal flow of Fig.~\ref{fig:arch} so that most connections are between adjacent rows. The memory sits to the right of the stack next to the bus channel, since its 2.1\um\ bit pitch cannot be matched to the 9.79\um\ datapath pitch. The shifter is mirrored left to right, because it was drawn with bit 0 on the left, and the adder is flipped vertically so that its inputs face the datapath.
+
+Routing uses one rule per layer. M2 runs horizontally in the channels between rows, on a 0.3\um\ track pitch. M3 runs vertically, over the rows, as feedthroughs. The eight bus bits are eight M2 tracks in the channel between the tristate driver and the bus latch, extended to the right to the memory pins (Fig.~\ref{fig:zoom}(b)). Control lines and clocks use the M2 tracks already inside each row, fed from 13 vertical M3 trunks on the left side of the stack. The memory controls, address and clocks use seven M3 trunks on the right.
+
+The adder is the one place where this rule had to be broken. Its interior is full of horizontal M3 (the \sig{SUB} line and the carry and sum wiring), which blocks vertical M3 access to its A and B pins. The operands therefore cross the adder on M4 (Fig.~\ref{fig:zoom}(c)).
+
+Power is distributed on two 1\um-wide vertical M3 straps on the right of the stack. Every supply rail of every row is extended to its strap and tied with four vias, and the memory's M4 supply straps are extended down and across to the same straps.
+
+\begin{figure*}[p]
+\centering
+\includegraphics[height=0.92\textheight]{figs/lay_core.png}
+\caption{Layout of the complete core, $128.8 \times 187.4$\um, 2{,}128 transistors, rendered from the final GDS (\sig{core.gds}).}\label{fig:lay}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.135\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_latch.png}\caption*{latch}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.135\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_mux3.png}\caption*{multiplexer}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.135\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_tdrv.png}\caption*{tristate driver}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.135\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_ckbuf.png}\caption*{clock buffer}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.40\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_pla.png}\caption*{PLA: inputs, loads and output inverters above, AND/OR array below}\end{subfigure}\\[2pt]
+{\footnotesize (a) New cells, one $9.79 \times 10.895$\um\ bit-slice each, and the PLA ($68.6 \times 30.3$\um).}\\[6pt]
+\begin{subfigure}[b]{0.57\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_route.png}\caption*{(b) Bits 7 to 5, top of the tristate driver row to the bottom of the bus latch row: the eight M2 bus tracks in the channel and the M3 feedthroughs.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.40\textwidth}\centering\includegraphics[width=\linewidth]{figs/lay_addtop.png}\caption*{(c) Multiplexer to adder, bits 7 and 6: the operands cross the adder on M4 (orange).}\end{subfigure}
+\caption{Details of the layout. Colours as in Fig.~\ref{fig:lay}.}\label{fig:zoom}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Blocks of the Core}\label{tab:area}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Block & Size ($\mu$m) & Transistors & Source \\
+\midrule
+Adder/subtractor & $81.7 \times 10.9$ & 332 & Part I \\
+Shifter & $79.5 \times 33.0$ & 288 & Part II \\
+Memory & $30.8 \times 30.4$ & 886 & Part III \\
+Latch row $\times$ 4 & $78.3 \times 10.9$ each & 320 & this part \\
+Multiplexer row & $78.3 \times 10.9$ & 64 & this part \\
+Tristate driver row & $78.3 \times 10.9$ & 80 & this part \\
+PLA & $68.6 \times 30.3$ & 134 & this part \\
+Buffers $\times$ 3 & $9.79 \times 10.9$ each & 24 & this part \\
+\midrule
+Core & $128.8 \times 187.4$ & 2{,}128 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Physical Verification and Extraction}\label{sec:ver}
+\textit{DRC.} The complete core was checked with the full TSMC 65\,nm Calibre deck for the 1P9M\_6X1Z1U stack. The final run reports no width, spacing, enclosure, area or via rule violation. As in Parts II and III, the only results are rule classes that apply to a finished chip and not to a core: pattern density and dummy fill (\sig{*.DN.*}, \sig{DOD}, \sig{DPO}, \sig{DM}), corner stress relief at the seal ring (\sig{CSR.R.1}), the ESD reminder, and the floating-gate check \sig{PO.R.8} on the primary inputs, whose gates are driven only when the core is connected. Three iterations were needed. The first run had 282 results from two patterns, a 20\,nm notch where via pads stopped short of a pin end, and three vias where the wide-metal rule asks for four on the 1\um\ straps. A second run left 43 via-enclosure results on the same straps. All were fixed in the generator and the third run is clean.
+
+\textit{LVS.} The source netlist joins the generator netlists of the new cells with the netlists of the adder, shifter and memory extracted from their own verified layouts. Calibre reports the comparison correct: 21 ports, 864 nets, 1{,}134 nMOS and 994 pMOS devices on both sides (Table~\ref{tab:lvs}).
+
+\begin{table}[t]
+\centering
+\caption{Calibre Results for the Core}\label{tab:lvs}
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+DRC rule checks executed & 1{,}738 \\
+DRC real violations & 0 \\
+LVS result & CORRECT \\
+Ports, layout / source & 21 / 21 \\
+Nets, layout / source & 864 / 864 \\
+nMOS, layout / source & 1{,}134 / 1{,}134 \\
+pMOS, layout / source & 994 / 994 \\
+Extracted capacitors (C only) & 6{,}019 \\
+Total extracted capacitance & 0.89\,pF \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Extraction.} Parasitics were extracted with Calibre xRC and the kit's rule file in capacitance-only mode, as the assignment asks, giving a flat netlist of the 2{,}128 devices with their layout-dependent parameters and 6{,}019 lumped and coupling capacitors, 0.89\,pF in total. The largest signal nets are the $\pa$ clock (64\,fF and 42\,fF for the two polarities), the $\pb$ clock (40\,fF), the \sig{subtract} line (31\,fF) and the address lines to the memory (24 to 26\,fF). A bus bit carries 7 to 12\,fF and a shifter output 8\,fF. For probing, the extraction was run on a copy of the layout with text labels added on internal nets. The submitted GDS has only the pin labels.
+
+\textit{Stream-out.} The deliverable \sig{core.gds} is the stream file that passed DRC and LVS. It was also streamed into a Virtuoso library (\sig{corelib}, 108 cells, no errors) so that the layout exists as a Virtuoso cellview.
+
+\section{Simulation of the Extracted Core}\label{sec:sim}
+\subsection{Test Bench}
+All results in this section are from Spectre (APS) on the extracted netlist at the typical corner, 1.2\,V, 27\,$^\circ$C. The test bench drives $\pa$ and $\pb$ as non-overlapping pulses, each high for 40\% of the period with 10\% gaps and 20\,ps edges, and changes the instruction just after $\pa$ falls. The bus is driven from outside only in LOAD cycles, through 200\,$\Omega$ switches, and is otherwise left to the core. Each bus pin has 10\,fF of external load.
+
+A 35-instruction program (Table~\ref{tab:prog}) exercises every opcode. It loads seven words, then moves data through the accumulator and back to the bus with GET, PUT and STORE, adds and subtracts with and without overflow, propagates a carry through all eight bits (FF $+$ 01), shifts by 1, 3 and 7, holds with NOP, and finally reads back two words written at the start to check retention. A behavioural model of the instruction set, written independently of the circuit, gives the expected accumulator, bus and overflow values. A script compares the simulation with the model in every cycle: the accumulator after $\pb$ falls, the bus at the end of $\pa$ in STORE cycles, \sig{overflow} in ADD and SUB cycles, and \sig{loadbus} and \sig{storebus}.
+
+One modelling limit must be stated. The extraction labels the 384 transistors of the SRAM cells with the foundry's SRAM device names, and the kit's Spectre library has no models for them. They were simulated with the logic nMOS and pMOS models. Because the cell's pass-gate and pull-up are narrower than the 0.12\um\ minimum of the logic models, the three cell device widths were all scaled by 1.5 (to 135, 210 and 120\,nm), which keeps the cell's read and write ratios as drawn. The cell read current is therefore optimistic by up to that factor. This affects the memory read delay but not the logic of the test.
+
+\subsection{Functional Verification}
+At a 4\,ns period every cycle matches the model (Table~\ref{tab:prog}, Fig.~\ref{fig:func}). The accumulator is undefined until the first GET, and the model ignores it until then. The bus values returned by STORE (35, 18, 80, and 35 and A1 at the end) confirm the whole loop: LOAD, memory, GET, the arithmetic, PUT and the read-out. The \sig{overflow} output is 1 for 44 $-$ A1, for 7F $+$ 01 and for 80 $-$ 01 and 0 for 35 $+$ 0F and FF $+$ 01, as expected for two's complement.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/sim_func.png}
+\caption{Functional verification of the extracted core at a 4\,ns period: the complete 35-instruction program. Bus and accumulator bits are stacked (bit 7 on top), with the hexadecimal value the checker reads printed above (bus at the end of $\pa$, accumulator after $\pb$).}\label{fig:func}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Test Program and Results at T = 4\,ns (Hexadecimal)}\label{tab:prog}
+\scriptsize\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}rlccc@{\hspace{7pt}}rlccc@{}}
+\toprule
+\# & Instr. & Acc & Bus & Ovf & \# & Instr. & Acc & Bus & Ovf\\
+\midrule
+0 & NOP & -- & -- & -- & 18 & GET 4 & FF & -- & -- \\
+1 & NOP & -- & -- & -- & 19 & ADD 5 & 00 & -- & 0 \\
+2 & LOAD 1 & -- & 35 & -- & 20 & GET 6 & 7F & -- & -- \\
+3 & LOAD 2 & -- & 0F & -- & 21 & ADD 5 & 80 & -- & 1 \\
+4 & LOAD 3 & -- & A1 & -- & 22 & PUT 0 & 80 & -- & -- \\
+5 & LOAD 4 & -- & FF & -- & 23 & STORE 0 & 80 & 80 & -- \\
+6 & LOAD 5 & -- & 01 & -- & 24 & SHIFT 1 & 00 & -- & -- \\
+7 & LOAD 6 & -- & 7F & -- & 25 & GET 5 & 01 & -- & -- \\
+8 & LOAD 7 & -- & 00 & -- & 26 & SHIFT 7 & 80 & -- & -- \\
+9 & GET 1 & 35 & -- & -- & 27 & SUB 5 & 7F & -- & 1 \\
+10 & PUT 0 & 35 & -- & -- & 28 & GET 4 & FF & -- & -- \\
+11 & STORE 0 & 35 & 35 & -- & 29 & GET 7 & 00 & -- & -- \\
+12 & ADD 2 & 44 & -- & 0 & 30 & GET 4 & FF & -- & -- \\
+13 & SUB 3 & A3 & -- & 1 & 31 & GET 7 & 00 & -- & -- \\
+14 & SHIFT 3 & 18 & -- & -- & 32 & STORE 1 & 00 & 35 & -- \\
+15 & NOP & 18 & -- & -- & 33 & STORE 3 & 00 & A1 & -- \\
+16 & PUT 0 & 18 & -- & -- & 34 & NOP & 00 & -- & -- \\
+17 & STORE 0 & 18 & 18 & -- &  & & & &  \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}{\scriptsize Acc and Ovf are the simulated values, equal to the model in every cycle. Bus is the value driven in (LOAD) or read out (STORE).}
+\end{table}
+
+\subsection{Critical Path}
+For every cycle the script measures when the multiplexer output, the input of ACC2, last crosses $V_{DD}/2$ after the $\pa$ edge. The largest value is 513\,ps, in SUB (44 $-$ A1), and the other ADD and SUB cycles with long carry chains are within 25\,ps of it. Fig.~\ref{fig:crit} breaks this cycle into stages. Two branches run in parallel from the clock edge. The accumulator branch (ACC1, then the shifter with zero shift) delivers operand A at 204\,ps. The memory branch (read to the bus at 248\,ps, bus latch at 289\,ps) delivers operand B later and is therefore the critical one. The adder then takes 167\,ps and the multiplexer 57\,ps. The adder delay is below its 267\,ps worst case of Part I because the operands of this cycle do not excite the full carry chain from bit 0 with the slowest polarity.
+
+The path spans both phases, so it borrows time across the $\pa$ latches: it must finish before $\pb$ falls, 0.9\,$T$ after the $\pa$ edge. That alone would allow $T \approx 0.6$\,ns. The tighter constraint is that the memory must deliver its data while $\pa$ is high, 0.4\,$T$, for the bus latch and for an outside receiver on STORE.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/crit.pdf}
+\caption{Critical path, extracted netlist: completion time of each stage after the $\pa$ edge in the slowest cycle (SUB). The dashed line marks the fall of $\pa$ at the fastest passing period.}\label{fig:crit}
+\end{figure}
+
+\subsection{At-Speed Operation}
+The same program was run at eight shorter periods (Table~\ref{tab:speed}). All checks pass down to $T$ = 0.8\,ns, 1.25\,GHz (Fig.~\ref{fig:speed}). At 0.7\,ns the accumulator is still correct in every cycle, but the bus has not reached a valid level by the end of $\pa$ in the two final STORE cycles, so the run fails the read-out check. At 0.6\,ns one overflow sample and all STORE read-outs fail. The limit is therefore the memory read into the 0.4\,$T$ window of $\pa$, consistent with the 248\,ps read delay and 289\,ps bus-latch time of Fig.~\ref{fig:crit} against 320\,ps at 0.8\,ns and 280\,ps at 0.7\,ns. Given the optimistic cell current of the SRAM model substitution, 1.25\,GHz should be read as an upper bound at the typical corner.
+
+\begin{table}[t]
+\centering
+\caption{At-Speed Runs of the 35-Instruction Program}\label{tab:speed}
+\footnotesize
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$T$ (ns) & $f$ (MHz) & Result & Avg. power (mW) \\
+\midrule
+4.0 & 250 & pass & 0.74 \\
+2.0 & 500 & pass & 1.17 \\
+1.5 & 667 & pass & 1.45 \\
+1.2 & 833 & pass & 1.75 \\
+1.0 & 1000 & pass & 2.05 \\
+0.9 & 1111 & pass & 2.25 \\
+0.8 & 1250 & pass & 2.49 \\
+0.7 & 1429 & fail (STORE read-out) & 2.81 \\
+0.6 & 1667 & fail & 3.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/sim_speed.png}
+\caption{At-speed operation of the extracted core at $T$ = 0.8\,ns (1.25\,GHz), cycles 9 to 23 of the program: GET, PUT, STORE, ADD, SUB, SHIFT, NOP and the overflow case 7F $+$ 01 = 80.}\label{fig:speed}
+\end{figure*}
+
+\subsection{Power}
+Average power is the mean supply current over the program times 1.2\,V, excluding the first two cycles in which the uninitialized state settles. The program is the typical code stream: it has the mix of loads, memory accesses, arithmetic and idle cycles of Table~\ref{tab:prog}. It gives 0.74\,mW at 250\,MHz and 2.49\,mW at 1.25\,GHz. Over the seven passing frequencies the power is linear in frequency (Fig.~\ref{fig:power}, left),
+\begin{equation}
+P = 0.29\,\text{mW} + 1.76\,\mu\text{W/MHz} \cdot f .
+\end{equation}
+The slope corresponds to an effective switched capacitance of 1.2\,pF per cycle at 1.2\,V. The intercept is static power, 245\,$\mu$A, which is the pseudo-NMOS PLA. It is consistent with the 181 to 248\,$\mu$A simulated for the chosen load on the first, smaller version of the PLA (Table~\ref{tab:load}).
+
+Fig.~\ref{fig:power} (right) gives the power per instruction. The worst-case opcode is ADD and the worst-case data is 7F $+$ 01, which flips all eight accumulator bits and the overflow logic: 1.02\,mW at 250\,MHz and 4.18\,mW at 1.25\,GHz in that cycle. GET FF after 00 and the STORE that follows a GET are the next largest. NOP is the floor at 0.58\,mW (250\,MHz), which is the PLA current plus the clocks.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figs/power.pdf}
+\caption{Power of the extracted core. Left: average power on the program against clock frequency, with the linear fit; crosses are the failing runs. Right: mean power per instruction type and the worst single cycle of each type.}\label{fig:power}
+\end{figure*}
+
+\section{Discussion}
+\textit{Static power.} The PLA is 39\% of the power at 250\,MHz and 12\% at 1.25\,GHz. The assignment specifies a static pseudo-NMOS PLA, and the load was chosen at the long end to limit this. A dynamic PLA precharged in $\pa$ and evaluated in $\pb$ would remove the static current and fits the existing clocking, since the decode already happens in $\pb$.
+
+\textit{Speed.} The cycle is limited by the memory read in the $\pa$ window, not by the arithmetic. Moving the non-overlap so that $\pa$ is longer than $\pb$ would raise the maximum frequency directly, because the accumulator loop has slack: 513\,ps against 720\,ps available at 0.8\,ns. The carry chain is the next limit, and a faster adder would only matter after the memory window is widened.
+
+\textit{Model limits.} Results are at the typical corner with capacitance-only parasitics, as specified. Wire resistance is not included, which matters most for the 150\um\ M3 trunks that carry the clocks to the memory. The SRAM cell devices use scaled logic models, as described in Section~\ref{sec:sim}. Both make the reported speed optimistic.
+
+\textit{Layout.} The stack is taller than it needs to be. The channels were sized for the generator's fixed track plan, and the control latch and buffer rows are mostly empty on the right. Merging the buffers into the control latch row and trimming the channels would remove about 25\um\ of height.
+
+\section{Conclusion}
+The 8-bit accumulator core was completed from the adder, shifter and memory of the earlier parts and a new set of latches, a multiplexer, a bus driver, a PLA decoder, a control latch and clock buffers. The layout of 2{,}128 transistors in $128.8 \times 187.4$\um\ passes DRC and LVS. Simulated from the extracted layout, it executes a 35-instruction program covering all eight opcodes correctly at up to 1.25\,GHz, with a 513\,ps critical path through the memory read, bus latch, adder and multiplexer, and consumes 0.74\,mW at 250\,MHz and 2.49\,mW at 1.25\,GHz.
+
+\section*{Appendix: Deliverables}
+{\footnotesize
+\begin{tabular}{@{}p{0.34\linewidth}p{0.62\linewidth}@{}}
+\sig{core.gds} & Stream-out of the complete core (final, DRC and LVS clean) \\
+\sig{core.cdl} & LVS source netlist \\
+\sig{reports/} & Calibre DRC summary and LVS report, extraction logs \\
+\sig{extracted/} & C-only extracted netlist (\sig{net.dist}, \sig{.pxi}) and its Spectre form \\
+\sig{sim/} & Test bench generator, program and model, checker, result tables, waveform data \\
+\sig{layout\_gen/} & Cell generator, placement, router, connectivity checker, GDS builder \\
+\sig{cells/} & GDS and netlists of the new cells and rows, PLA Espresso input and output \\
+\sig{blocks/} & GDS of the adder, shifter and memory as used \\
+\end{tabular}}
+
+\begin{thebibliography}{9}
+\bibitem{weste} N. H. E. Weste and D. M. Harris, \textit{CMOS VLSI Design: A Circuits and Systems Perspective}, 4th ed. Boston, MA, USA: Addison-Wesley, 2011.
+\bibitem{rabaey} J. M. Rabaey, A. Chandrakasan, and B. Nikoli\'c, \textit{Digital Integrated Circuits: A Design Perspective}, 2nd ed. Upper Saddle River, NJ, USA: Prentice Hall, 2003.
+\bibitem{espresso} R. K. Brayton, G. D. Hachtel, C. T. McMullen, and A. L. Sangiovanni-Vincentelli, \textit{Logic Minimization Algorithms for VLSI Synthesis}. Boston, MA, USA: Kluwer, 1984.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,10 @@
+check,unit,TT,SS,FF,SF,FS
+"Pattern tests 0x00/0xFF/0xAA/0x55, all addresses",failed bits,0,0,0,0,0
+Address uniqueness,failed bits,0,0,0,0,0
+Repeated reads of the same word,failed bits,0,0,0,0,0
+Column isolation,failed bits,0,0,0,0,0
+Retention,failed bits,0,0,0,0,0
+All iobus read decisions (504 per corner),failed bits,0,0,0,0,0
+Read disturb: peak voltage on low storage node,V,0.14,0.134,0.15,0.135,0.146
+"Tristate leakage, worst bit",nA,84,65,353,111,83
+Max wordlines active at once,count,1,1,1,1,1

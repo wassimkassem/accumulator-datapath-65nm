@@ -1,0 +1,17 @@
+block,device,PMOS_width_um,NMOS_width_um,note
+Row decoder,NAND3,0.15 (3 parallel),0.225 (3 series),hand sized
+Row decoder,Wordline driver / address buffer inverter,1.2 (4 x 0.3),0.6 (4 x 0.15),drives 32 access gates
+Precharge,4 precharge PMOS per bit,0.3,-,small to limit bitline load
+Column mux,4 NMOS pass devices per bit,-,0.3,in write and read path
+Column mux,2 PMOS precharging the common nodes,0.3,-,NMOS mux passes only VDD - Vt
+Write driver,NOR2,0.6 (2 series),0.15,unit NOR2
+Write driver,Data inverter,0.3,0.15,unit inverter
+Write driver,Pulldowns M1 M2,-,0.3,writes at all corners incl. SF
+Read driver,Skewed sense inverter,0.6,0.15,4:1 for early switching on falling bitline
+Read driver,C2MOS tristate (each of 2 series devices),1.8 (3 x 0.6),0.9 (3 x 0.3),enable devices next to iobus
+Control,wen_bar NAND2(mem_write phi1),2.7 (3 fingers),2.7 (3 fingers),load 13.1 fF
+Control,pc_bar chain (3 inverters),0.30 / 1.05 / 3.60,0.15 / 0.525 / 1.80,load 15.07 fF; efforts 3.50 3.43 3.43
+Control,col1 inverter,1.5,0.75,load 7.26 fF; effort 3.97
+Control,col2 chain (2 inverters),0.40 / 1.50,0.20 / 0.75,efforts 3.75 3.97
+Control,ren chain (2 inverters),0.45 / 1.80,0.225 / 0.90,load 9.21 fF; efforts 4.00 4.20
+Control,ren_bar chain (3 inverters),0.30 / 1.05 / 3.60,0.15 / 0.525 / 1.80,load 15.07 fF; efforts 3.50 3.43 3.43

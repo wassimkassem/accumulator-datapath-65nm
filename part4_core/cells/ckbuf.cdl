@@ -1,0 +1,10 @@
+.SUBCKT ckbuf IN CKB CK VDD GND
+MN1 CKB IN GND GND nch l=60n w=1.2u
+MN2 CKB IN GND GND nch l=60n w=1.2u
+MP1 CKB IN VDD VDD pch l=60n w=2.4u
+MP2 CKB IN VDD VDD pch l=60n w=2.4u
+MN3 CK CKB GND GND nch l=60n w=1.2u
+MN4 CK CKB GND GND nch l=60n w=1.2u
+MP3 CK CKB VDD VDD pch l=60n w=2.4u
+MP4 CK CKB VDD VDD pch l=60n w=2.4u
+.ENDS

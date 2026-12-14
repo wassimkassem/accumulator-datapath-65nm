@@ -1,0 +1,541 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
+\usepackage[americanvoltages]{circuitikz}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- IEEE-style formatting ----------
+\captionsetup{font=footnotesize,labelsep=period,justification=justified,singlelinecheck=true}
+\captionsetup[table]{labelformat=simple,labelsep=newline,textfont=sc,justification=centering}
+\captionsetup[subfigure]{font=footnotesize,labelformat=parens,labelsep=space,justification=centering}
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalfont\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt}
+\renewcommand{\topfraction}{0.92}\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{3}\setcounter{totalnumber}{5}
+
+\newcommand{\fig}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\texttt{\detokenize{#1}}}}}
+\newcommand{\figh}[2]{\IfFileExists{#1}{\includegraphics[height=#2]{#1}}{\fbox{\texttt{\detokenize{#1}}}}}
+\newcommand{\pa}{\phi_1}
+\newcommand{\pb}{\phi_2}
+\newcommand{\sig}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ---------- title ----------
+\twocolumn[{%
+\begin{center}
+{\LARGE A 64-Bit (8 Words $\times$ 8 Bits) SRAM\\[2pt] for the Datapath Memory in 65\,nm CMOS}\\[10pt]
+{\large Songhang Li \quad and \quad Wassim Kassem}\\[2pt]
+{\small Digital VLSI Circuits, Design Project Part III, December 2, 2026}
+\end{center}
+\vspace{4pt}
+}]
+
+\noindent\textbf{\textit{Abstract.}} \textbf{This report presents the memory of the project datapath, a 64-bit static RAM that stores eight 8-bit words, in the TSMC 65\,nm technology. The array uses the TSMC six-transistor cell from \texttt{arrayLib} and is organized as 4 rows of 16 columns, with a single-level 2-to-4 row decoder and a 2:1 column multiplexer per data bit. The bitlines are precharged during $\pb$, the wordline and the write are qualified by $\pa$, and \texttt{mem\_read} tristates a skewed-inverter read driver onto the bidirectional bus. Spectre simulations at five process corners with a 20\,fF bus load give a read delay of 119.9\,ps (typical) and 150.0\,ps (slow) and a write delay of 56.0\,ps (typical) and 67.6\,ps (slow). A 118-cycle functional test passes every one of its 504 bus read decisions and 408 written bits at all five corners. The low storage node rises at most 150\,mV during a read, and no cell flips in 4,032 cell-read events or 2,856 unselected-bit checks per corner, which include the half-selected word. The memory occupies $30.8 \times 30.4\,\mu$m (936\,$\mu$m$^2$) and is DRC clean and LVS correct at the top level.}
+
+\vspace{3pt}
+\noindent\textbf{\textit{Index Terms.}} \textbf{SRAM, 6T cell, row decoder, column multiplexer, precharge, read stability, writability, two-phase clocking, logical effort.}
+
+% =================================================================
+\section{Introduction}
+
+The memory is the third block of the design project, after the adder (Part I) and the shifter (Part II). It stores eight 8-bit words and connects to the core through the interface of Table~\ref{tab:if}. The handout fixes four aspects of the design: the bitlines are precharged with $\pb$; the wordline and the write are qualified with $\pa$; \texttt{mem\_read} tristates the read driver; and a single level of decoding is used, with no predecoder. The storage cells are the TSMC SRAM cells in \texttt{arrayLib}, simulated with the dedicated SRAM models (\texttt{CLN65GPLUS\_sr\_v1d0.scs}) and verified with the SRAM cell netlist included in the Calibre netlist export.
+
+The deliverables are sized schematics (Section~III), a layout developed from a tiling diagram and stick diagrams (Section~IV), Spectre read and write delays, verification that a read does not disturb the cells and that every cell can be written, and functional verification over a larger set of patterns (Section~V).
+
+\begin{table}[!t]
+\caption{Memory Interface}
+\label{tab:if}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Signal & Direction & Description \\
+\midrule
+\texttt{phi1} & input & Phase 1 clock \\
+\texttt{phi2} & input & Phase 2 clock \\
+\texttt{mem\_read} & input & Enable the memory for read \\
+\texttt{mem\_write} & input & Enable the memory for write \\
+\texttt{iobus<0:7>} & bidirectional & Data bus \\
+\texttt{addr<0:2>} & input & Word address \\
+\texttt{vdd!}, \texttt{gnd!} & supply & 1.2\,V, 0\,V \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =================================================================
+\section{Architecture}
+
+\subsection{Array Organization and Address Mapping}
+The 64 bits are arranged as 4 rows of 16 columns, the organization given in class, rather than the $8 \times 8$ array of the handout. Each row holds two 8-bit words. Two address bits select the row through a 2-to-4 decoder, and the third selects one of the two words in that row through a 2:1 multiplexer in front of each data bit. The two columns of each data bit are adjacent, so data bit $i$ owns columns $2i$ and $2i+1$ and one bit-slice of the periphery (Table~\ref{tab:addr}, Fig.~\ref{fig:block}).
+
+Compared with an $8 \times 8$ array, each bitline crosses 4 cells instead of 8, which halves its cell load, and the decoder needs 4 outputs instead of 8. The costs are a wordline that crosses 16 cells (32 access gates) and a multiplexer device in series with both the read and the write path. Both are accounted for in the sizing below. Decoding still takes one level: the row decoder is a single stage of AND gates, and the column select is a single address bit.
+
+\begin{table}[!t]
+\caption{Address Mapping}
+\label{tab:addr}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Address bits & Function & Circuit \\
+\midrule
+\texttt{addr<1>}, \texttt{addr<0>} & Row $= 2\,a_1 + a_0$ (1 of 4) & 2-to-4 row decoder \\
+\texttt{addr<2>} & Column $2i + a_2$ for bit $i$ & 2:1 column multiplexer \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\fig{figs/block_diagram.png}{0.78\textwidth}
+\caption{Top-level organization of the memory. The left column shows the shared blocks built once (row decoder and the four control functions of \texttt{ps8\_ctrl}); the right column shows one data bit: its two columns of the array (4 rows each) and its periphery slice (precharge, column multiplexer, write driver, read driver). Dashed lines are control lines that run across all eight bits.}
+\label{fig:block}
+\end{figure*}
+
+\subsection{Clocking and Control}
+The memory uses the core's two-phase non-overlapping clocks, and each access takes one clock cycle (Fig.~\ref{fig:timing}). During $\pb$ every bitline is precharged to VDD and all wordlines are low; the address, \texttt{mem\_read}, \texttt{mem\_write} and write data change only in this phase. During $\pa$ the precharge is off, the addressed wordline rises, and the selected cells are either read onto their bitlines or written. The control signals are
+\begin{align}
+WL_k &= \pa \cdot \text{dec}_k(\texttt{addr<1:0>}), \label{eq:wl}\\
+\overline{\text{wen}} &= \overline{\pa \cdot \texttt{mem\_write}}, \label{eq:wen}\\
+\overline{\text{pc}} &= \overline{\pb}, \qquad \text{ren} = \texttt{mem\_read}. \label{eq:pc}
+\end{align}
+Because $\pa$ and $\pb$ never overlap, a precharge device and a wordline or write pulldown are never on together. No current flows from the precharge into a bitline being discharged, and the precharge cannot overwrite a cell. The simulated wordline falls to 10\% of VDD at least 548\,ps before the next $\pb$ edge at every corner (Table~\ref{tab:delay}), and at most one wordline is ever active (Table~\ref{tab:func}).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=0.86cm,y=0.62cm,every node/.style={font=\scriptsize},semithick]
+\def\h{0.45}
+% rows: y positions
+\foreach \y/\n in {0/{$\pb$},-1/{$\pa$},-2/{$WL_k$},-3/{\texttt{mem\_write}},-4/{\texttt{mem\_read}},-5/{$BL$},-6/{\texttt{iobus}}}
+  \node[anchor=east] at (-0.1,\y+0.22) {\n};
+\draw (0,\h) -- (1.6,\h) -- (1.62,0) -- (4,0) -- (4.02,\h) -- (5.6,\h) -- (5.62,0) -- (8.4,0);
+\draw (0,-1) -- (2,-1) -- (2.02,-1+\h) -- (3.4,-1+\h) -- (3.42,-1) -- (6,-1) -- (6.02,-1+\h) -- (7.4,-1+\h) -- (7.42,-1) -- (8.4,-1);
+\draw (0,-2) -- (2.05,-2) -- (2.08,-2+\h) -- (3.45,-2+\h) -- (3.48,-2) -- (6.05,-2) -- (6.08,-2+\h) -- (7.45,-2+\h) -- (7.48,-2) -- (8.4,-2);
+\draw (0,-3) -- (0.4,-3) -- (0.42,-3+\h) -- (4.4,-3+\h) -- (4.42,-3) -- (8.4,-3);
+\draw (0,-4) -- (4.4,-4) -- (4.42,-4+\h) -- (8.4,-4+\h);
+\draw (0,-5+\h) -- (2.08,-5+\h) -- (2.15,-5) -- (4.0,-5) -- (4.06,-5+\h) -- (6.08,-5+\h) -- (6.3,-5.02) -- (8.0,-5) -- (8.06,-5+\h) -- (8.4,-5+\h);
+\def\yb{-6}
+\draw[gray] (0,\yb+0.22) -- (0.6,\yb+0.22);
+\draw (0.6,\yb+0.22) -- (0.68,\yb+\h) -- (3.52,\yb+\h) -- (3.6,\yb+0.22) -- (3.52,\yb) -- (0.68,\yb) -- cycle; \node at (2.1,\yb+0.22) {\tiny data in};
+\draw[gray] (3.6,\yb+0.22) -- (4.5,\yb+0.22);
+\draw (4.5,\yb+0.22) -- (4.58,\yb+\h) -- (6.12,\yb+\h) -- (6.2,\yb+0.22) -- (6.12,\yb) -- (4.58,\yb) -- cycle; \node at (5.35,\yb+0.22) {\tiny 1 (precharged)};
+\draw (6.2,\yb+0.22) -- (6.28,\yb+\h) -- (7.92,\yb+\h) -- (8.0,\yb+0.22) -- (7.92,\yb) -- (6.28,\yb) -- cycle; \node at (7.1,\yb+0.22) {\tiny data out};
+\draw[gray,dashed] (4,0.85) -- (4,-6.15);
+\node at (2,0.95) {write cycle}; \node at (6.2,0.95) {read cycle};
+\draw[gray,<->,>={Stealth[length=2.5pt]}] (0,-6.55) -- node[below] {4 ns} (4,-6.55);
+\end{tikzpicture}
+\caption{Clocking scheme, drawn to the simulated timing: 4\,ns cycle, $\pb$ high for 1.6\,ns, 0.4\,ns gap, $\pa$ high for 1.4\,ns, 0.6\,ns gap. $BL$ is shown for writing a 0 and then reading it. Controls change 0.4\,ns into $\pb$. In a read cycle the driver already holds \texttt{iobus} high during $\pb$ (the sensed bitline is precharged), so only a stored 0 moves the bus.}
+\label{fig:timing}
+\end{figure}
+
+% =================================================================
+\section{Circuit Design}
+
+\subsection{SRAM Cell}
+The storage element is the TSMC 6T cell \texttt{065\_d499\_M4\_v1d1} (Fig.~\ref{fig:cell}). Its devices are fixed by TSMC and are not reproduced here, so the design work lies in the periphery, which must respect two conditions:
+\begin{itemize}
+\item \textit{Read stability.} When the wordline rises on a cell that stores 0 at $Q$, the precharged bitline pulls $Q$ up through the access device PG while the pull-down PD holds it low. The resulting bump must stay below the switching threshold of the opposite inverter, which the cell guarantees with a pull-down stronger than the access device. The periphery must not make this worse, for example by holding the bitline actively high during a read.
+\item \textit{Writability.} To write a 0 over a 1, the write driver pulls the bitline low, and PG must pull the node below the opposite inverter's threshold against the pull-up PU. The cell provides a weak pull-up; the periphery must provide a pulldown path (write driver plus column multiplexer) strong enough to keep that advantage.
+\end{itemize}
+Both are verified by simulation in Sections~V-D and~V-E.
+
+\begin{figure}[!t]
+\centering
+\begin{circuitikz}[scale=0.85,transform shape,font=\small]
+\draw (0,-1.5) -- (0,2.1) node[above] {$BL$};
+\draw (6,-1.5) -- (6,2.1) node[above] {$\overline{BL}$};
+\draw (0,0) -- (0.35,0) node[nmos,rotate=-90,anchor=S] (pgl) {};
+\draw (pgl.D) -- (1.9,0) coordinate (q);
+\draw (4.1,0) coordinate (qb) -- (4.45,0) node[nmos,rotate=-90,anchor=S] (pgr) {};
+\draw (pgr.D) -- (6,0);
+\draw (3,0.65) node[not port,scale=0.7] (i1) {};
+\draw (3,-0.65) node[not port,scale=0.7,xscale=-1] (i2) {};
+\draw (q) |- (i1.in); \draw (i2.out) -| (q);
+\draw (i1.out) -| (qb); \draw (qb) |- (i2.in);
+\draw (pgl.G) -- (pgl.G |- 0,1.55) coordinate (wa);
+\draw (pgr.G) -- (pgr.G |- 0,1.55) coordinate (wb);
+\draw (wa) -- (wb) node[midway,above] {$WL$};
+\fill (q) circle (1.6pt); \fill (qb) circle (1.6pt);
+\node[below left] at (q) {$Q$}; \node[below right] at (qb) {$\overline{Q}$};
+\node[font=\scriptsize,below=2pt] at (pgl) {PG};
+\node[font=\scriptsize,below=2pt] at (pgr) {PG};
+\end{circuitikz}
+\caption{Six-transistor SRAM cell. Each cross-coupled inverter consists of a pMOS pull-up PU and an nMOS pull-down PD; the access devices PG connect the storage nodes to the bitlines.}
+\label{fig:cell}
+\end{figure}
+
+\subsection{Row Decoder and Wordline Driver}
+The decoder (\texttt{ps8\_row\_decoder}, Fig.~\ref{fig:sch}(b)) buffers \texttt{addr<1>} and \texttt{addr<0>} into true and complement lines and forms each wordline as a 3-input AND of one polarity of each address bit and $\pa$, which implements Eq.~(\ref{eq:wl}). Each AND3 is a NAND3 followed by an inverter. The NAND3 is kept small (0.225\,$\mu$m nMOS in the series stack, 0.15\,$\mu$m pMOS) because it only drives the inverter, while the inverter (1.2/0.6\,$\mu$m, four fingers) drives the wordline: 32 access gates and the wire across 16 columns. The simulated delay from $\pa$ to the wordline (50\%) is 29.3\,ps at the typical corner and 36.0\,ps at the slow corner.
+
+\subsection{Precharge}
+Each data bit has four pMOS devices (\texttt{ps8\_pre\_bit}, 0.3\,$\mu$m each), one per bitline of its two columns, gated by $\overline{\text{pc}}$. They are kept small because every device on a bitline adds drain capacitance to the read path. They still restore a fully discharged bitline to 95\% of VDD within 45\,ps (typical) and 54\,ps (slow) of $\pb$ rising, a few percent of the 1.6\,ns phase, and reach at least 99.99\% of VDD by the end of $\pb$ at every corner.
+
+\subsection{Column Multiplexer}
+In each bit-slice (\texttt{ps8\_mux\_bit}), four 0.3\,$\mu$m nMOS pass devices connect the selected pair of bitlines to a common pair \texttt{bit\_c}, \texttt{bit\_bar\_c}, controlled by $\text{col1} = \overline{\texttt{addr<2>}}$ and $\text{col2} = \texttt{addr<2>}$. nMOS devices pass a low level well, which is what both a read (a falling bitline) and a write (a pulled-down bitline) need. They pass a high level only to VDD$-V_t$, so the common nodes have their own pair of 0.3\,$\mu$m pMOS precharge devices on $\overline{\text{pc}}$.
+
+\subsection{Write Driver}
+A write pulls \texttt{bit\_c} low to write 0 or \texttt{bit\_bar\_c} low to write 1, only when \texttt{mem\_write} and $\pa$ are both high. The term \texttt{mem\_write}$\cdot\pa$ is common to all eight bits, so it is built once in the control block as $\overline{\text{wen}}$ (Eq.~(\ref{eq:wen})). Each bit-slice (\texttt{ps8\_wr\_bit}) then needs only two NOR2 gates, $\text{NOR}(\overline{\text{wen}}, d)$ and $\text{NOR}(\overline{\text{wen}}, \overline{d})$, which drive two 0.3\,$\mu$m nMOS pulldowns. The pulldowns were sized so that the series path of pulldown, multiplexer device and access transistor overpowers the cell pull-up at the corner that is hardest for writing, slow nMOS and fast pMOS (SF); Section~V-E confirms it.
+
+\subsection{Read Driver}
+The read driver (\texttt{ps8\_rd\_bit}, Fig.~\ref{fig:sch}(g)) senses \texttt{bit\_c} single-ended with a skewed inverter (pMOS 0.6\,$\mu$m, nMOS 0.15\,$\mu$m). The 4:1 ratio raises its switching threshold to 0.641\,V at the typical corner (Fig.~\ref{fig:sense}), so it switches early on a falling bitline. Its output drives a clocked-CMOS (C$^2$MOS) tristate inverter onto \texttt{iobus}, enabled by ren and $\overline{\text{ren}}$, with the enable devices placed next to the output. Two inversions make \texttt{iobus} follow \texttt{bit\_c}. With a precharged bitline the driver holds the bus high, so a stored 1 needs no transition and a stored 0 pulls the bus low. The tristate devices (1.8/0.9\,$\mu$m, three fingers each) are sized to drive the 20\,fF bus load. When \texttt{mem\_read} falls, the driver output current drops below 1\,$\mu$A within 49\,ps (typical), before write data is applied to the bus.
+
+\subsection{Control Block and Sizing}
+The control block (\texttt{ps8\_ctrl}) generates the six lines shared by the eight bit-slices: $\overline{\text{pc}}$, col1, col2, $\overline{\text{wen}}$, ren and $\overline{\text{ren}}$. Each line runs across the 16.8\,$\mu$m slice row and loads every slice, so its driver is sized by logical effort for a stage effort near 4, $C_{in} = g\,C_{out}/f$. Gate capacitance is taken as 0.813\,fF/$\mu$m, and each line adds 3.36\,fF of wire (16.8\,$\mu$m at an estimated 0.2\,fF/$\mu$m). Table~\ref{tab:ctrl} lists the resulting chains, and Table~\ref{tab:size} the sizes of every designed device. All devices use $L = 60$\,nm, a unit width of 150\,nm and a 2:1 pMOS:nMOS ratio unless noted; devices in series are widened by the number in series.
+
+\begin{table}[!t]
+\caption{Control-Line Drivers (Logical Effort, $L = 60$\,nm)}
+\label{tab:ctrl}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Line & Load (fF) & Stage widths p / n ($\mu$m) & Stage efforts \\
+\midrule
+$\overline{\text{pc}}$ (3 inv.) & 15.07 & 0.30/0.15, 1.05/0.525, 3.6/1.8 & 3.50, 3.43, 3.43 \\
+$\overline{\text{ren}}$ (3 inv.) & 15.07 & 0.30/0.15, 1.05/0.525, 3.6/1.8 & 3.50, 3.43, 3.43 \\
+ren (2 inv.) & 9.21 & 0.45/0.225, 1.8/0.9 & 4.00, 4.20 \\
+col1 (1 inv.) & 7.26 & 1.5/0.75 & 3.97 \\
+col2 (2 inv.) & 7.26 & 0.40/0.20, 1.5/0.75 & 3.75, 3.97 \\
+$\overline{\text{wen}}$ (NAND2) & 13.1 & 2.7/2.7 (3 fingers) & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Device Sizes of the Designed Cells ($L = 60$\,nm)}
+\label{tab:size}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llccl@{}}
+\toprule
+Cell & Device & $W_p$ ($\mu$m) & $W_n$ ($\mu$m) & Note \\
+\midrule
+Decoder & NAND3 & 0.15 & 0.225 (3 ser.) & light load \\
+ & WL driver & 1.2 (4f) & 0.6 (4f) & 32 gates \\
+ & Addr.\ buffers & 1.2 & 0.6 & -- \\
+Precharge & 4 pMOS & 0.3 & -- & low $C_{BL}$ \\
+Col.\ mux & 4 pass nMOS & -- & 0.3 & R and W path \\
+ & 2 pMOS (common) & 0.3 & -- & restores $V_t$ loss \\
+Write & NOR2 ($\times$2) & 0.6 (2 ser.) & 0.15 & unit \\
+ & Data inverter & 0.3 & 0.15 & unit \\
+ & Pulldowns & -- & 0.3 & SF corner \\
+Read & Sense inverter & 0.6 & 0.15 & 4:1 skew \\
+ & C$^2$MOS (each) & 1.8 (3f) & 0.9 (3f) & 20\,fF bus \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.36\textwidth}\centering\fig{figs/sch_mem.png}{\linewidth}\caption{Top level \texttt{ps8\_mem}.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_row_decoder.png}{\linewidth}\caption{Row decoder.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_colio_bit.png}{0.85\linewidth}\caption{Bit-slice \texttt{ps8\_colio\_bit}.}\end{subfigure}\\[4pt]
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_pre_bit.png}{\linewidth}\caption{Precharge.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_mux_bit.png}{\linewidth}\caption{Column multiplexer.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_wr_bit.png}{\linewidth}\caption{Write driver.}\end{subfigure}\\[4pt]
+\begin{subfigure}[b]{0.30\textwidth}\centering\fig{figs/sch_rd_bit.png}{\linewidth}\caption{Read driver.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.22\textwidth}\centering\fig{figs/sch_nand3.png}{\linewidth}\caption{NAND3 (decoder).}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.22\textwidth}\centering\fig{figs/sch_nor2_p600n_n150n.png}{\linewidth}\caption{NOR2 (write).}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.2\textwidth}\centering\fig{figs/sch_nand2_p2700n_n2700n_f3.png}{\linewidth}\caption{NAND2 ($\overline{\text{wen}}$).}\end{subfigure}
+\caption{Sized schematics. Device widths are listed in Tables~\ref{tab:ctrl} and~\ref{tab:size}; the control block \texttt{ps8\_ctrl} consists of the inverter chains and NAND2 of Table~\ref{tab:ctrl}.}
+\label{fig:sch}
+\end{figure*}
+
+% =================================================================
+\section{Layout}
+
+\subsection{Floorplan and Tiling}
+Fig.~\ref{fig:tiling}(a) shows the floorplan of the memory, \texttt{ps8\_mem}, which has four blocks. The array sits at the top right with the eight bit-slices (\texttt{ps8\_colio\_x8}) directly below it, so that the 32 bitlines run straight down on M2 from the array into the slices. The row decoder sits to the left of the array, and the control block below the decoder, beside the slices. Each bit-slice is 2.1\,$\mu$m wide, exactly two array columns (the 16.8\,$\mu$m array core holds 16 columns of 1.05\,$\mu$m), so the eight slices tile in R0 orientation with no pitch adaptation. Within a slice, the precharge, column multiplexer, write driver and read driver are stacked vertically on the same 2.1\,$\mu$m pitch (Fig.~\ref{fig:tiling}(b)). The six control lines cross all eight slices horizontally on M3, and \texttt{iobus<0:7>} leaves at the bottom on M2 at a 2.1\,$\mu$m pitch.
+
+The decoder's row pitch is larger than the array's, so its four outputs are brought together onto the array wordlines with M2 horizontals and M3 vertical jogs (Fig.~\ref{fig:tiling}(c)). Supplies are distributed on M4 stripes, with M3 trunks feeding the array from top and bottom (Fig.~\ref{fig:power}). Table~\ref{tab:area} lists the block dimensions; the array itself takes 7\% of the 936\,$\mu$m$^2$, the bit-slices 38\%, the control block 25\%, the decoder 8\%, and routing and spacing the remaining 22\%.
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.45\textwidth}\centering\fig{figs/dg_ps8_mem_tiling.png}{\linewidth}\caption{Floorplan and routing of \texttt{ps8\_mem}.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.17\textwidth}\centering\fig{figs/dg_ps8_colio_bit_tiling.png}{\linewidth}\caption{Bit-slice tiling.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.3\textwidth}\centering\fig{figs/dg_ps8_colio_x8_tiling.png}{\linewidth}\\[2pt]\fig{figs/dg_wordline_fanout.png}{0.62\linewidth}\caption{Eight slices (top); wordline fan-out (bottom).}\end{subfigure}
+\caption{Tiling diagrams, drawn from the final layout. (a) The four top-level blocks with their dimensions and signal routing. (b) One 2.1\,$\mu$m bit-slice: precharge, column multiplexer, write driver and read driver stacked on one pitch. (c) The eight slices with the horizontal M3 control lines, and the M2/M3 fan-out from the decoder outputs to the array wordlines.}
+\label{fig:tiling}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Layout Dimensions}
+\label{tab:area}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Cell & $W$ ($\mu$m) & $H$ ($\mu$m) & Area ($\mu$m$^2$) \\
+\midrule
+\texttt{ps8\_mem} (complete) & 30.8 & 30.4 & 936.3 \\
+\quad Array \texttt{ps8\_sram\_array\_4x16v1} & 18.4 & 3.64 & 67.0 \\
+\quad Row decoder & 7.8 & 9.39 & 73.2 \\
+\quad Control & 12.2 & 19.0 & 231.8 \\
+\quad Bit-slices \texttt{ps8\_colio\_x8} & 16.8 & 21.22 & 356.5 \\
+\qquad One slice \texttt{ps8\_colio\_bit} & 2.1 & 21.22 & 44.6 \\
+\qquad\quad Precharge & 2.1 & 1.6 & 3.4 \\
+\qquad\quad Column mux & 2.1 & 4.4 & 9.2 \\
+\qquad\quad Write driver & 2.1 & 8.9 & 18.7 \\
+\qquad\quad Read driver & 2.1 & 6.3 & 13.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Array}
+The array is built from the \texttt{arrayLib} cells, following the construction of the \texttt{065\_d499\_M4\_v1d1\_demo\_array\_4x4} cell but in the 4$\times$16 organization: 64 bitcells \texttt{065\_d499\_M4\_v1d1\_x1}, surrounded by row-edge cells, corner-edge cells and well-strap cells. In the streamed GDS the array cell places 64 bitcells, 16 double well-strap cells (\texttt{wells\_strap\_x2}), 4 double row-edge cells (\texttt{row\_edge\_x2}) and 4 corner-edge cells, and measures $18.4 \times 3.64\,\mu$m. The array's own LVS groups the 64 cells into 16 rows of four (\texttt{\_bitrow4v}) and matches the source.
+
+\subsection{Stick Diagrams}
+Fig.~\ref{fig:stick} gives the stick diagrams of the periphery cells, each drawn on the 2.1\,$\mu$m slice pitch with the bitlines on M2 running vertically through the slice and the control lines on M3 horizontally, and the stick diagram of one decoder row. The control block's stick diagram is in Fig.~\ref{fig:power}(b).
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.155\textwidth}\centering\fig{figs/dg_ps8_pre_bit_stick.png}{\linewidth}\caption{Precharge.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.155\textwidth}\centering\fig{figs/dg_ps8_mux_bit_stick.png}{\linewidth}\caption{Column mux.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.155\textwidth}\centering\fig{figs/dg_ps8_wr_bit_stick.png}{\linewidth}\caption{Write driver.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.155\textwidth}\centering\fig{figs/dg_ps8_rd_bit_stick.png}{\linewidth}\caption{Read driver.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.13\textwidth}\centering\fig{figs/dg_decoder_row_stick.png}{\linewidth}\caption{Decoder row.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.15\textwidth}\centering\fig{figs/dg_array_slice_stick.png}{\linewidth}\caption{Array, one bit.}\end{subfigure}
+\caption{Stick diagrams of the cells, all on the 2.1\,$\mu$m bit-slice pitch except the decoder row. Green: n-diffusion; orange: p-diffusion; red: poly; blue: M1; purple: M2; teal: M3; crosses: contacts and vias.}
+\label{fig:stick}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\begin{subfigure}[b]{0.49\linewidth}\centering\fig{figs/dg_power_grid.png}{\linewidth}\caption{Power grid.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}\centering\fig{figs/dg_ps8_ctrl_stick.png}{\linewidth}\caption{Control block stick.}\end{subfigure}
+\caption{(a) Supply distribution by layer: M4 stripes with M3 trunks to the array. (b) Stick diagram of the control block, with its inverter chains and the shared NAND2.}
+\label{fig:power}
+\end{figure}
+
+\subsection{Layout}
+Fig.~\ref{fig:layout} shows the layout of the complete memory and of its blocks, and Fig.~\ref{fig:layslice} the four cells of one bit-slice.
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.42\textwidth}\centering\fig{figs/lay_mem.png}{\linewidth}\caption{Complete memory \texttt{ps8\_mem}, $30.8 \times 30.4\,\mu$m.}\end{subfigure}\hfill
+\begin{minipage}[b]{0.56\textwidth}
+\begin{subfigure}[b]{\linewidth}\centering\fig{figs/lay_sram_array_4x16v1.png}{\linewidth}\caption{Array, 4$\times$16 cells, $18.4 \times 3.64\,\mu$m.}\end{subfigure}\\[4pt]
+\begin{subfigure}[b]{0.32\linewidth}\centering\fig{figs/lay_row_decoder.png}{\linewidth}\caption{Row decoder.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.3\linewidth}\centering\fig{figs/lay_ctrl.png}{\linewidth}\caption{Control.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.34\linewidth}\centering\fig{figs/lay_colio_x8.png}{\linewidth}\caption{Eight bit-slices.}\end{subfigure}
+\end{minipage}
+\caption{Layout of the memory and its blocks (Virtuoso).}
+\label{fig:layout}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\begin{subfigure}[b]{0.30\linewidth}\centering\fig{figs/lay_pre_bit.png}{\linewidth}\\[2pt]\fig{figs/lay_mux_bit.png}{0.7\linewidth}\caption{Precharge (top), column mux.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.2\linewidth}\centering\figh{figs/lay_wr_bit.png}{5.2cm}\caption{Write.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.2\linewidth}\centering\figh{figs/lay_rd_bit.png}{3.6cm}\caption{Read.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.12\linewidth}\centering\figh{figs/lay_colio_bit.png}{5.2cm}\caption{Slice.}\end{subfigure}
+\caption{Layout of the bit-slice cells, each 2.1\,$\mu$m wide, and the assembled slice.}
+\label{fig:layslice}
+\end{figure}
+
+\subsection{Physical Verification and Stream-Out}
+DRC and LVS were run with Calibre, with the SRAM cell netlist \texttt{065\_d499\_M4\_v1d1\_x1.cdl} included in the netlist export as the handout requires. Every block was verified on its own and the memory again as a whole (Table~\ref{tab:ver}). DRC reports no results for any cell, and LVS reports CORRECT for every cell. At the top level, 17 ports and 115 nets match after hierarchical transformation, including the 16 four-cell bit rows of the array (Fig.~\ref{fig:ver}). The read driver and control block were verified inside the slice and the top level. The verified layout is streamed out as \texttt{ps8\_mem.gds}, whose top cell \texttt{ps8\_mem} measures $30.8 \times 30.4\,\mu$m, contains the 64 bitcells, and carries the 17 pin labels of Table~\ref{tab:if}.
+
+\begin{table}[!t]
+\caption{Physical Verification (Calibre)}
+\label{tab:ver}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Cell & DRC & LVS & Ports / nets matched \\
+\midrule
+Precharge & no results & CORRECT & 6 / 6 \\
+Column mux & no results & CORRECT & 11 / 11 \\
+Write driver & no results & CORRECT & 6 / 9 \\
+Bit-slice (incl. read driver) & no results & CORRECT & 13 / 19 \\
+Eight bit-slices & no results & CORRECT & 48 / 96 \\
+Row decoder & no results & CORRECT & 9 / 17 \\
+Array 4$\times$16 & no results & CORRECT & 38 / 38 \\
+\textbf{Memory \texttt{ps8\_mem}} & \textbf{no results} & \textbf{CORRECT} & \textbf{17 / 115} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{subfigure}[b]{0.49\linewidth}\centering\fig{figs/ver_mem_LVS.png}{\linewidth}\caption{LVS: CORRECT.}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}\centering\fig{figs/ver_mem_DRC.png}{\linewidth}\caption{DRC: no results found.}\end{subfigure}
+\caption{Calibre results for the complete memory \texttt{ps8\_mem}.}
+\label{fig:ver}
+\end{figure}
+
+% =================================================================
+\section{Simulation and Verification}
+
+\subsection{Testbench}
+All simulations use classic Spectre (conservative accuracy, 10\,ps maximum step) on the schematic of the complete memory (Fig.~\ref{fig:tb}), at $V_{DD} = 1.2$\,V and 27\,$^\circ$C. Each run is repeated at five corners, with the logic models (\texttt{tt}, \texttt{ss}, \texttt{ff}, \texttt{sf}, \texttt{fs}) paired with the matching SRAM sections (\texttt{tt\_sr} to \texttt{fs\_sr}). The clocks follow Fig.~\ref{fig:timing} with 20\,ps edges, and controls, address and write data change 0.4\,ns into each cycle, during $\pb$. Each \texttt{iobus} bit carries 20\,fF to represent the datapath. Write data reaches the bus through switches that close 200\,ps after the write control and only in write cycles, so the memory alone drives the bus otherwise. All 64 cells start with $Q = 0$. Spectre FX is not licensed on the lab machines, so the functional patterns of Section~V-F were also run in classic Spectre, which is the more accurate of the two.
+
+\begin{figure}[!t]
+\centering
+\fig{figs/sch_mem_tb.png}{0.8\linewidth}
+\caption{Testbench \texttt{ps8\_mem\_tb}: the memory, clock and control sources, address and data sources with write switches, and 20\,fF per bus bit.}
+\label{fig:tb}
+\end{figure}
+
+\subsection{Write and Read Operation}
+Fig.~\ref{fig:wr} shows address 0, bit 0 at the typical corner being overwritten and then read back, for both polarities. In each write cycle the precharged common bitline is pulled low during $\pa$ and the storage nodes cross. In the read cycle, \texttt{bit\_c} stays high for a stored 1, or discharges through the cell for a stored 0, and \texttt{iobus} follows it. The cell nodes show only the small read bump discussed in Section~V-D.
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.49\textwidth}\centering\fig{figs/sim_write_read_0.png}{\linewidth}\caption{Write 0 over 1 (cycle 33), then read 0 (cycle 41).}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\textwidth}\centering\fig{figs/sim_write_read_1.png}{\linewidth}\caption{Write 1 over 0 (cycle 17), then read 1 (cycle 25).}\end{subfigure}
+\caption{Write followed by read at the typical corner, address 0, bit 0. Top: clocks and controls; middle: \texttt{iobus<0>} and \texttt{bit\_c<0>}; bottom: the two storage nodes of the cell. Intervening cycles access other addresses.}
+\label{fig:wr}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[b]{0.40\textwidth}\centering\fig{figs/sim_reads_all_corners.png}{\linewidth}\caption{Worst read of 0 at each corner: \texttt{bit\_c} (top) and \texttt{iobus} (bottom).}\label{fig:reads}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.57\textwidth}\centering\fig{figs/rp_sense_inverter_dc.png}{\linewidth}\caption{Sense inverter transfer curve (left) and supply current (right). Thresholds: 0.641 (TT), 0.641 (SS), 0.635 (FF), 0.689 (SF), 0.595\,V (FS).}\label{fig:sense}\end{subfigure}\\[4pt]
+\begin{subfigure}[b]{0.25\textwidth}\centering\fig{figs/rp_Cbus_sweep.png}{\linewidth}\caption{Worst read-0 delay versus bus load.}\label{fig:cbus}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.355\textwidth}\centering\fig{figs/sim_read_disturb.png}{\linewidth}\caption{Read disturbance: low storage node of the worst cell at each corner, with the 0.6\,V threshold (top); $\pa$ and wordline (bottom).}\label{fig:disturb}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.355\textwidth}\centering\fig{figs/sim_write_SF.png}{\linewidth}\caption{Worst write, SF corner (59.6\,ps): $\pa$, $\overline{\text{wen}}$, pulldown gate, bitline (top); storage nodes crossing (bottom).}\label{fig:writesf}\end{subfigure}
+\caption{Read, read-stability and write characterization (Spectre, 20\,fF bus, time from $\pa$ rising where applicable).}
+\label{fig:char}
+\end{figure*}
+
+\subsection{Read and Write Delay}
+The read delay is measured from $\pa$ rising through 50\% of VDD to \texttt{iobus} falling through 50\% on a read of 0, the worst bit over the whole run; a read of 1 has no bus transition (Section~III-F). The write delay is measured from $\pa$ rising through 50\% to the storage node crossing 50\% on a state change, the maximum over both directions, all bits and all 118 cycles. Table~\ref{tab:delay} lists both at every corner with their components, and Figs.~\ref{fig:reads} and~\ref{fig:writesf} show the worst events.
+
+At the typical corner the read splits into 29.3\,ps from $\pa$ to the wordline, 40.2\,ps from the wordline to \texttt{bit\_c} at 50\%, and 50.4\,ps through the sense inverter and tristate driver into the bus. The read delay depends on the bus load by about 1.12\,ps/fF (typical) and 1.38\,ps/fF (slow), between 10 and 50\,fF (Fig.~\ref{fig:cbus}). The write is dominated by the bitline pulldown: the write pulldown gate reaches 50\% after 18.8\,ps and the selected bitline 10\% of VDD after 44.6\,ps (typical). Even at the slow corner, the read uses 10.7\% of the 1.4\,ns $\pa$ phase and the write 4.8\%.
+
+\begin{table}[!t]
+\caption{Measured Delays and Timing Margins (ps, 20\,fF Bus)}
+\label{tab:delay}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Quantity & TT & SS & FF & SF & FS \\
+\midrule
+\textbf{Read delay} ($\pa\uparrow$ to \texttt{iobus}$\downarrow$) & \textbf{119.9} & \textbf{150.0} & \textbf{97.8} & \textbf{128.7} & \textbf{113.1} \\
+\quad $\pa\uparrow$ to $WL$ 50\% & 29.3 & 36.0 & 24.6 & 30.6 & 28.4 \\
+\quad $\pa\uparrow$ to \texttt{bit\_c} 50\% & 69.4 & 86.2 & 56.6 & 76.8 & 64.0 \\
+\textbf{Write delay} ($\pa\uparrow$ to $Q$/$\overline{Q}$ 50\%) & \textbf{56.0} & \textbf{67.6} & \textbf{47.0} & \textbf{59.6} & \textbf{53.4} \\
+\quad $\pa\uparrow$ to $\overline{\text{wen}}$ 50\% & 9.6 & 11.2 & 8.1 & 10.7 & 8.6 \\
+\quad $\pa\uparrow$ to pulldown gate 50\% & 18.8 & 22.7 & 15.7 & 18.8 & 18.9 \\
+\quad $\pa\uparrow$ to bitline 10\% & 44.6 & 50.0 & 40.3 & 44.7 & 43.8 \\
+\midrule
+$\pb\uparrow$ to bitline 95\% & 45.0 & 53.9 & 38.5 & 46.0 & 44.5 \\
+$\pb\uparrow$ to \texttt{iobus} 90\% after read 0 & 135.5 & 162.2 & 115.5 & 133.9 & 138.8 \\
+$\pa\downarrow$ to $WL$ 10\% & 42.2 & 51.7 & 36.6 & 39.6 & 45.4 \\
+$WL$ off to next $\pb\uparrow$ (margin) & 557.8 & 548.3 & 563.4 & 560.4 & 554.6 \\
+\texttt{mem\_read}$\downarrow$ to driver off ($<$1\,$\mu$A) & 49.1 & 55.6 & 44.6 & 48.4 & 50.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+
+\subsection{Read Stability}
+During a read, the storage node that holds 0 is pulled up through the access device against the pull-down. Over every read of the run, the highest such bump is 0.140\,V (TT), 0.134\,V (SS), 0.150\,V (FF), 0.135\,V (SF) and 0.146\,V (FS) (Fig.~\ref{fig:disturb}). The worst case stays 0.45\,V below the 0.6\,V logic threshold, and the node returns to 0\,V when the wordline falls. The check covers every cell, not only the selected word: all 64 cells are compared before and after each of the 63 reads (4,032 cell-read events per corner), and no cell changes. The same holds for the half-selected word, whose eight cells share the wordline with the word being written: their bitlines stay precharged and undriven, so they see the same disturbance as a read, and all 2,856 unselected-bit checks during writes pass at every corner. Five consecutive reads of the same word return the same data.
+
+
+
+\subsection{Writability}
+Every write of the run was checked at the cell, 408 written bits per corner, of which 248 change state and give 496 storage-node crossings. All 496 crossings occur, and in the last 99\,ps of every $\pa$ phase the high node is above 1.199\,V and the low node below 0.1\,mV at every corner. The hardest corner for writing is SF, where the slow nMOS path must overpower the fast pMOS pull-up; there the write still completes in 59.6\,ps, under 5\% of the $\pa$ phase (Fig.~\ref{fig:writesf}). The write driver therefore writes every cell, in both directions, at every corner with a large time margin.
+
+
+
+\subsection{Functional Verification}
+The functional test runs 118 cycles (51 writes and 63 reads) at each of the five corners. It writes and reads back 0x00, 0xFF, 0xAA and 0x55 at all eight addresses, so every cell holds both values and neighbouring cells hold opposite values. It then stores a different value at every address to expose decoder faults, stores different data in the two words that share a wordline to test column isolation, re-reads words after writes to other addresses to test retention, repeats reads five times, and includes idle and externally driven bus cycles to test the tristate. A read passes if \texttt{iobus} is below 10\% or above 90\% of VDD during the last 99\,ps of $\pa$. Table~\ref{tab:func} summarizes the checks: every one of the 504 bus read decisions and 408 written bits is correct at every corner.
+
+\begin{table}[!t]
+\caption{Functional Verification (118 Cycles per Corner)}
+\label{tab:func}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Check (failures unless noted) & TT & SS & FF & SF & FS \\
+\midrule
+Patterns 00/FF/AA/55, all addresses & 0 & 0 & 0 & 0 & 0 \\
+Unique word per address & 0 & 0 & 0 & 0 & 0 \\
+Column isolation (two words per row) & 0 & 0 & 0 & 0 & 0 \\
+Retention after other writes & 0 & 0 & 0 & 0 & 0 \\
+Five repeated reads & 0 & 0 & 0 & 0 & 0 \\
+Bus read decisions (of 504) & 0 & 0 & 0 & 0 & 0 \\
+Written bits stored (of 408) & 0 & 0 & 0 & 0 & 0 \\
+Cells flipped by a read (of 4,032) & 0 & 0 & 0 & 0 & 0 \\
+Unselected bits disturbed (of 2,856) & 0 & 0 & 0 & 0 & 0 \\
+\midrule
+Read bump on low node (V) & 0.140 & 0.134 & 0.150 & 0.135 & 0.146 \\
+Precharge level (\% VDD) & 99.998 & 99.999 & 99.990 & 99.999 & 99.996 \\
+Max active wordlines & 1 & 1 & 1 & 1 & 1 \\
+Tristate leakage, worst bit (nA) & 84 & 65 & 353 & 111 & 83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =================================================================
+\section{Discussion}
+
+\textit{Timing margin.} All delays are small against the 4\,ns test clock. The slowest phase activity, the slow-corner read at 150\,ps, uses 10.7\% of $\pa$, and the slowest $\pb$ activity, restoring \texttt{iobus} to 90\% after a read of 0, uses 10.1\% of $\pb$. The memory will therefore not limit the clock of the datapath. The wordline is off at least 548\,ps before precharge begins at every corner.
+
+\textit{Organization.} The 4$\times$16 organization traded a longer wordline and a series multiplexer for shorter bitlines and a smaller decoder. With a four-finger wordline driver the long wordline costs only 29\,ps, while the short bitline lets a single-ended skewed inverter sense the read without a differential sense amplifier.
+
+\textit{Limitations.} The results carry five known limitations, reported here rather than hidden.
+\begin{itemize}
+\item During a write, the undriven common bitline of the written slice settles at an intermediate level, near the trip point of the skewed sense inverter, so the inverter conducts a static current. At the FF corner both of its devices carry more than 1\,$\mu$A in 18 settled write windows. The read driver is disabled during writes, so the data are unaffected, but the current costs power. Gating the sense inverter with ren, or holding the common node high during writes, would remove it.
+\item The common bitlines and an idle bus are dynamic nodes. With a 40\,ns clock their high level droops, so a bus holder or keeper would be needed for slow clocks.
+\item Calibre ERC reports two floating n-well regions at the array edge. DRC is clean and LVS correct; a well tap in the edge region would remove the result.
+\item All delays come from schematic simulation. No parasitic extraction was run, so wordline and bitline wire capacitance would add to the delays of Table~\ref{tab:delay}.
+\item Functional verification used classic Spectre instead of Spectre FX, which was not available; the write data reach the bus through ideal switches.
+\end{itemize}
+
+\textit{Integration.} The memory's bit pitch is 2.1\,$\mu$m, set by the SRAM cell, while the adder and shifter use 9.79\,$\mu$m. The memory therefore sits beside the datapath rather than in its bit columns, and \texttt{iobus<0:7>} is routed from the memory's 2.1\,$\mu$m pins to the datapath columns.
+
+% =================================================================
+\section{Conclusion}
+
+A 64-bit SRAM was designed from the TSMC 6T cell, organized as 4 rows of 16 columns with a single-level 2-to-4 row decoder and a 2:1 column multiplexer. The bitlines are precharged during $\pb$, the wordline and write are qualified by $\pa$, and \texttt{mem\_read} tristates the read driver. Spectre simulation at five corners gives read delays of 97.8 to 150.0\,ps and write delays of 47.0 to 67.6\,ps into a 20\,fF bus, a worst read disturbance of 150\,mV, and correct writes of every bit. A 118-cycle functional test passes every check at every corner. The $30.8 \times 30.4\,\mu$m layout is DRC clean and LVS correct and is submitted as \texttt{ps8\_mem.gds}.
+
+\begin{thebibliography}{9}
+\bibitem{weste} N. H. E. Weste and D. M. Harris, \textit{CMOS VLSI Design: A Circuits and Systems Perspective}, 4th ed. Boston, MA, USA: Addison-Wesley, 2011.
+\bibitem{rabaey} J. M. Rabaey, A. Chandrakasan, and B. Nikoli\'c, \textit{Digital Integrated Circuits: A Design Perspective}, 2nd ed. Upper Saddle River, NJ, USA: Prentice Hall, 2003.
+\end{thebibliography}
+
+\end{document}

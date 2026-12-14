@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.raw/
+svdb/
+drc_*/
+lvs_*/
+pex_*/
+*.tgz
+.DS_Store

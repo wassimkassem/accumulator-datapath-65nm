@@ -1,0 +1,14 @@
+measurement,unit,TT,SS,FF,SF,FS
+"Read delay: phi1 50% -> iobus 50%, read of 0, 20 fF",ps,119.85,150.03,97.77,128.74,113.11
+  of which phi1 50% -> bit_c 50%,ps,69.44,86.21,56.55,76.82,63.95
+"Write delay: phi1 50% -> storage node 50% (early testbench, to be re-measured)",ps,54.41,65.85,45.74,57.78,52.18
+  phi1 -> wen_bar falling 50%,ps,9.63,11.16,8.11,10.71,8.6
+  phi1 -> write pulldown gate rising 50%,ps,18.43,22.13,15.47,18.49,18.51
+  phi1 -> selected bitline at 10% VDD,ps,35.12,42.22,29.07,36.31,33.89
+phi1 rising -> wordline rising 50%,ps,29.25,35.96,24.57,30.61,28.42
+phi1 falling -> wordline at 10% VDD,ps,42.23,51.71,36.6,39.59,45.38
+Margin: wordline off -> next phi2 rising,ps,557.8,548.3,563.4,560.4,554.6
+phi2 rising -> bitline back at 95% VDD,ps,45.04,53.89,38.5,46.0,44.53
+"iobus back at 90% VDD after a read of 0, from phi2 rising",ps,135.5,162.2,115.5,133.9,138.8
+mem_read falling -> read driver off (<1 uA),ps,49.1,55.6,44.6,48.4,50.1
+Sense inverter trip point,V,0.641,0.641,0.635,0.689,0.595

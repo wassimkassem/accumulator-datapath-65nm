@@ -1,0 +1,95 @@
+=== f4  T = 4 ns (250 MHz): PASS   average power 743.8 uW  (avg I 619.9 uA)
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.7
+   bus (memory read)        248.1
+   bl (bus latch)           289.4
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.2
+   sum (adder)              456.0
+   mo (mux out, ACC2 D)     513.2
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 638 max 746  GET avg 790 max 928  PUT avg 796 max 894  STORE avg 743 max 915  ADD avg 873 max 1023  SUB avg 869 max 910  SHIFT avg 727 max 826  NOP avg 578 max 639
+ worst-case cycle power: 1022.5 uW in cycle 21 (ADD 5, acc 80)
+=== t20  T = 2 ns (500 MHz): PASS   average power 1166.4 uW  (avg I 972.0 uA)
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.6
+   bus (memory read)        247.9
+   bl (bus latch)           289.3
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.2
+   sum (adder)              456.0
+   mo (mux out, ACC2 D)     513.2
+   acc (ACC2 latch)         65.7 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 920 max 1168  GET avg 1274 max 1537  PUT avg 1252 max 1448  STORE avg 1158 max 1484  ADD avg 1452 max 1820  SUB avg 1422 max 1497  SHIFT avg 1150 max 1346  NOP avg 836 max 956
+ worst-case cycle power: 1820.1 uW in cycle 21 (ADD 5, acc 80)
+=== t10  T = 1 ns (1000 MHz): PASS   average power 2049.0 uW  (avg I 1707.5 uA)
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.6
+   bus (memory read)        247.8
+   bl (bus latch)           289.2
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     512.9
+   acc (ACC2 latch)         65.9 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1511 max 2014  GET avg 2335 max 2754  PUT avg 2155 max 2547  STORE avg 2017 max 2626  ADD avg 2660 max 3411  SUB avg 2540 max 2702  SHIFT avg 2013 max 2429  NOP avg 1372 max 1607
+ worst-case cycle power: 3410.8 uW in cycle 21 (ADD 5, acc 80)
+=== t08  T = 0.8 ns (1250 MHz): PASS   average power 2492.6 uW  (avg I 2077.2 uA)
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.6
+   bus (memory read)        247.7
+   bl (bus latch)           289.1
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.1
+   mo (mux out, ACC2 D)     515.9
+   acc (ACC2 latch)         146.3 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 1820 max 2428  GET avg 2871 max 3360  PUT avg 2532 max 3007  STORE avg 2485 max 3201  ADD avg 3246 max 4180  SUB avg 3097 max 3305  SHIFT avg 2447 max 2975  NOP avg 1643 max 1936
+ worst-case cycle power: 4179.8 uW in cycle 21 (ADD 5, acc 80)
+=== t07  T = 0.7 ns (1429 MHz): FAIL   average power 2809.3 uW  (avg I 2341.1 uA)
+  32 STORE 1  --  |  00 / 00   |  35 / --   |   - / 0    | FAIL|    258.2 |   3679.5
+  33 STORE 3  --  |  00 / 00   |  A1 / --   |   - / 0    | FAIL|      0.0 |   2364.1
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.6
+   bus (memory read)        247.6
+   bl (bus latch)           63.1
+   acc1 (ACC1 latch)        89.3
+   sh (shifter)             204.3
+   sum (adder)              456.2
+   mo (mux out, ACC2 D)     516.0
+   acc (ACC2 latch)         196.4 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 2033 max 2669  GET avg 3222 max 3723  PUT avg 2816 max 3412  STORE avg 2884 max 3680  ADD avg 3596 max 4531  SUB avg 3485 max 3757  SHIFT avg 2791 max 3404  NOP avg 1859 max 2172
+ worst-case cycle power: 4530.5 uW in cycle 21 (ADD 5, acc 80)
+=== t06  T = 0.6 ns (1667 MHz): FAIL   average power 3235.7 uW  (avg I 2696.4 uA)
+  11 STORE 0  --  |  35 / 35   |  35 / --   |   - / 1    | FAIL|      0.0 |   3020.1
+  12 ADD   2  --  |  44 / 44   |  -- / --   |   0 / 1    | FAIL|    507.2 |   3346.9
+  17 STORE 0  --  |  18 / 18   |  18 / --   |   - / 1    | FAIL|      0.0 |   3360.0
+  23 STORE 0  --  |  80 / 80   |  80 / --   |   - / 1    | FAIL|      0.0 |   3436.8
+  32 STORE 1  --  |  00 / 00   |  35 / --   |   - / 0    | FAIL|    257.9 |   4329.8
+  33 STORE 3  --  |  00 / 00   |  A1 / --   |   - / 0    | FAIL|      0.0 |   2679.6
+ critical cycle: 13 (SUB 3); stage completion times after the phi1 edge (ps):
+   ck1 (clock buffer)       59.5
+   bus (memory read)        no transition
+   bl (bus latch)           62.8
+   acc1 (ACC1 latch)        89.2
+   sh (shifter)             204.1
+   sum (adder)              455.3
+   mo (mux out, ACC2 D)     515.1
+   acc (ACC2 latch)         245.3 (after the phi2 edge)
+ power per instruction (uW): LOAD avg 2292 max 2804  GET avg 3720 max 4253  PUT avg 3341 max 4209  STORE avg 3365 max 4330  ADD avg 4059 max 4973  SUB avg 4070 max 4440  SHIFT avg 3187 max 3975  NOP avg 2138 max 2486
+ worst-case cycle power: 4972.7 uW in cycle 21 (ADD 5, acc 80)
+=== strmin
+	Text:                                   21
+	Node:                                   0
+	Line:                                   0
+	Cells:                                  108
+
+WARNING (XSTRM-363): The technology library has been modified during XStream In translation. Cannot save the changes in the technology file because it is open in read-only mode.
+Elapsed Time: 9.7s   User Time: 0.6s   CPU Time: 0.3s   Peak VM: 107820KB  CPUs Used: 2
+INFO (XSTRM-234): Translation completed. '0' error(s) and '2' warning(s) found.
+1
+add__nch_CDNS_794438628611
+add__nch_CDNS_7944386286117
+add__nch_CDNS_794438628613
+add__nch_CDNS_794438628614
+add__nch_CDNS_794438628615

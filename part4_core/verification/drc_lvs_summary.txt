@@ -1,0 +1,8 @@
+Calibre results for the complete core (final run)
+
+=== core DRC
+REAL VIOLATIONS: 0 | waived cell-level checks: OD.DN.1L(1) OD.DN.2L(1) DOD.R.1(1) PO.DN.1L(1) PO.DN.2(1) PO.R.8(34) DPO.R.1(1) M1.DN.1L(1) M2.DN.1L(1) M3.DN.1L(1) M4.DN.1L(1) M5.DN.1L(1) M6.DN.1L(1) M7.DN.1L(1) M8.DN.1L(1) M9.DN.1L(1) M9.DN.2L(1) CSR.R.1.NWi(40) CSR.R.1.PPi(326) CSR.R.1.NPi(152) CSR.R.1.COi(7779) CSR.R.1.CO_PUSH(436) CSR.R.1.SRM(1) CSR.R.1.SRAMDMY(1) CSR.R.1.SRAMDMY_1(42) CSR.R.1.M1i(1578) CSR.R.1.M1_real(1578) CSR.R.1.M2i(1002) CSR.R.1.M2_real(1002) CSR.R.1.M3i(414) CSR.R.1.M3_real(414) CSR.R.1.M4i(93) CSR.R.1.M4_real(93) CSR.R.1.VIA1i(1770) CSR.R.1.VIA2i(1198) CSR.R.1.VIA3i(530) CSR.R.1.ODi(966) CSR.R.1.POi(764) DM1.R.1(1) DM2.R.1(1) DM3.R.1(1) DM4.R.1(1) DM5.R.1(1) DM6.R.1(1) DM7.R.1(1) DM8.R.1(1) DM9.R.1(1) ESD.WARN.1(1)
+=== core LVS: CORRECT
+
+Waived classes are chip-level checks (pattern density, dummy fill, seal-ring corner stress relief, ESD reminder)
+and the floating-gate check on primary inputs. See the final report, Section VI.

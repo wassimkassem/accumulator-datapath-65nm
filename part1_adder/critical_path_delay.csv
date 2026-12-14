@@ -1,0 +1,6 @@
+stimulus,rise_to_s7_ps,fall_to_s7_ps,rise_to_c8_ps,fall_to_c8_ps
+addition a0,224.95,185.81,203.39,175.06
+addition b0,259.19,219.63,237.45,208.87
+subtraction a0,184.47,247.86,163.20,237.10
+subtraction b0,266.86,206.25,256.09,184.58
+mode (subtract),216.95,215.19,195.34,204.71
